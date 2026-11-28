@@ -85,3 +85,37 @@ STM32 UART and packet firmware can serve as a reference for the
 serial transport budget and keep raw FIFO servicing independent of UART
 backpressure. Retain a copy of the original flash if readable before
 testing replacement firmware.
+
+## COM22 tuning and capture limits
+
+On the photographed board, the stock UART echoed the six-byte vendor
+frequency command at 915, 154.785, 100, 2740 and 850 MHz, in that order.
+The last command returned the requested frequency to the demo's default.
+The source echoes the request regardless of the radio command status and
+does not switch the RX input in this handler. These results verify UART
+command handling only. PLL lock, input selection and RF reception remain
+unverified at all five frequencies.
+
+The stock demo forwards LoRa packets. It exposes no raw I/Q stream.
+At 115200 baud, 8N1 allows at most 11520 payload bytes/s before framing.
+The repository's measured P25 receive path uses 125000 complex samples/s
+at four bytes per sample, or 500000 bytes/s. Sending that stream over
+UART requires at least 5 Mbaud before framing. A native STM32 port would
+need a faster transport or on-device reduction, such as demodulating to
+symbols. Its FIFO servicing and DSP budget still need measurement.
+
+Use the external SPI host for the first receive sweep. Record radio
+identity and ROM, then verify a known tone at 915 MHz on LF and a quiet
+2.4 GHz test frequency on HF. Extend to 154.785 MHz, the 96–106 MHz
+edge, and the 2740–2760 MHz edge. For each point record LO settings, RX
+path, clock and calibration status, FIFO loss, tone SNR with the source
+on and off, and whether the tone moves with an LO offset. Use a
+band-appropriate antenna or a known-level conducted source. The
+[prior range measurements](../research/rx-range-and-gain/README.md)
+used a LilyGO carrier and establish a comparison baseline.
+
+For P25, start with a known Phase 1 C4FM recording or bench source.
+Capture at 125 ksample/s and track FIFO loss, service gaps, dropped
+blocks and decoded voice frames. Then stress the same path at 250
+ksample/s with a tone. The [previous live capture](live-streaming.md)
+provides a baseline for the lower rate.
