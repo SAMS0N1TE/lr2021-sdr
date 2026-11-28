@@ -3,7 +3,9 @@
 The photographed hardware matches the E80-900MBL-02 layout. The vendor
 schematic identifies an STM32F103C8T6, a CH340X USB-to-UART bridge, and a
 3.3 V rail. The stock USB port reaches the STM32 UART through the CH340X.
-The vendor demo is a LoRa packet application. LR2021-SDR capture on this
+The vendor demo is a LoRa packet application using 115200 baud, 8N1.
+The photographed board's CH340 enumerated as COM22 on Windows and opened
+at those settings. A brief passive read received no bytes. LR2021-SDR capture on this
 carrier is pending a bench test.
 
 ## Reference files
@@ -14,6 +16,11 @@ carrier is pending a bench test.
   LR2021 demo, PCB footprint and 3D model. The demo archive includes the
   STM32CubeMX project, LR20xx driver sources and an E80.hex image.
 - [Semtech LR2021 documentation](https://www.semtech.com/products/wireless-rf/lora-plus/lr2021)
+
+The E80-xxxMBL-01 documentation and demo are for the LR1121 kit. The
+archive named 20241217104127777.zip contains an LR11xx HAL and an E80.hex
+with the same filename as the LR2021 demo image. Use the LR2021 archive
+for this carrier.
 
 ## Direct SPI with the stock MCU held in reset
 
@@ -70,7 +77,9 @@ either connector performs outside its intended band.
 
 ## Native STM32 port
 
-The vendor project sets SPI1 to 18 MHz from a 72 MHz APB2 clock. Its
+The vendor project uses a 72 MHz APB2 clock. Its checked-in source sets
+SPI1 to divide by 8 (9 MHz), while E80.ioc specifies divide by 4 (18 MHz).
+Measure SCK to establish the rate of the installed firmware. Its
 STM32 UART and packet firmware can serve as a reference for the
 [portable capture HAL](porting.md). For a native port, first confirm the
 serial transport budget and keep raw FIFO servicing independent of UART
