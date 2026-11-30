@@ -150,3 +150,14 @@ python research/lakeshark-streaming/tools/plot_lakeshark_streaming.py
 The colours are a validated colourblind-safe pair for both light and dark
 backgrounds; each figure is written in both, and the page picks one to match
 the reader's theme.
+
+## Provenance and licences
+
+LakeShark is a separate project under the GNU GPL v3; this repository is MIT.
+Nothing from LakeShark's source is included here. This report records
+measurements and describes LakeShark's behaviour and console commands in its
+own words; the fixes it mentions live in LakeShark, not in this repository.
+The two scripts in [`tools/`](tools/) were written for this report and are
+MIT like the rest of the repository. `bridge_runs.py` runs LakeShark's own
+tools as separate programs and only reads their text output, so it needs a
+LakeShark checkout to run but carries none of its code.

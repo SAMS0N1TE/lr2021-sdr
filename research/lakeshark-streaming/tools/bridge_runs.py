@@ -8,7 +8,13 @@
 Each run streams through LakeShark's bench/lr2021sdr/bridge_test.py over TCP,
 then reads the board's `lrbridge status` over USB serial with LakeShark's
 tools/ls_console.py: drain steps, wake lateness, and the task that held the
-capture core at the worst wake. Settings by environment:
+capture core at the worst wake.
+
+LakeShark is GPL-3.0 and separate from this MIT repository. This script holds
+none of its code: it starts those two LakeShark tools as separate programs
+from a LakeShark checkout and parses the text they print.
+
+Settings by environment:
   LAKESHARK_REPO   LakeShark firmware checkout (bridge_test.py, ls_console.py)
   BOARD_HOST       the board's address (default 169.254.77.3, its RJ45)
   BOARD_SERIAL     USB serial number of the board's console
