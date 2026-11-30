@@ -1,0 +1,100 @@
+{
+  "_about": "LakeShark firmware (ESP32-P4 LilyGO T-Display-P4, LR2021 ROM 1.24) on 2026-11-30, branch work/lr-net-20261130 of the LakeShark firmware. Board RJ45 at 100 Mbit/s to a USB-C ASIX AX88179 adapter on a Windows PC. Each value names the run it came from; per-run board timing for the raw-route starts is in runs.csv.",
+  "ethernet": {
+    "_how": "tools/eth_perf.py in the LakeShark firmware repo against the board's `eth perf` (TCP 5201). Mbit/s as the receiver counted. Resent = the PC's TCP SegmentsResent over SegmentsSent during the upload.",
+    "rx_buffers_6": {
+      "pc_to_board_mbit": [
+        3.6,
+        4.7
+      ],
+      "board_to_pc_mbit": [
+        80.7,
+        83.1
+      ],
+      "resent": {
+        "segments": 147,
+        "of": 3729
+      }
+    },
+    "rx_buffers_16_pause": {
+      "pc_to_board_mbit": [
+        55.6,
+        54.5,
+        54.6,
+        52.2
+      ],
+      "board_to_pc_mbit": [
+        81.8,
+        81.2
+      ],
+      "resent": {
+        "segments": 113,
+        "of": 188515
+      }
+    },
+    "wifi_for_reference": {
+      "pc_to_board_mbit": [
+        11.6
+      ],
+      "board_to_pc_mbit": [
+        6.3
+      ]
+    }
+  },
+  "routes": {
+    "_how": "LR bridge over the RJ45 (bench/lr2021sdr/bridge_test.py --tcp) unless noted. fifo_holds_us = 1024 bytes at the route's byte rate. worst_gap_us = the bridge's max_service_gap over the run(s).",
+    "source2_125k_cs16": {
+      "label": "Source 2, 125k CS16",
+      "byte_rate": 500000,
+      "fifo_holds_us": 2048,
+      "worst_gap_us": 1009,
+      "fifo_peak": 508,
+      "outcome": "clean, 20 s",
+      "note": "the route every LakeShark receiver uses"
+    },
+    "source0_576k_iq8_before": {
+      "label": "Source 0, 576k IQ8\nbefore",
+      "byte_rate": 1152000,
+      "fifo_holds_us": 889,
+      "worst_gap_us": 1208,
+      "fifo_peak": 1028,
+      "outcome": "overflow in 0.1-0.9 s",
+      "note": "live loop slept a quarter of the FIFO headroom; gains 0, 8, 13 and DMA reads all overflowed"
+    },
+    "source0_576k_iq8_after": {
+      "label": "Source 0, 576k IQ8\nafter",
+      "byte_rate": 1152000,
+      "fifo_holds_us": 889,
+      "worst_gap_us": 661,
+      "fifo_peak": 762,
+      "outcome": "clean, 3 x 60 s",
+      "note": "sleep bounded by a 320 us wake margin and carto-idle moved to core 1; runs.csv label s0_576k_60s_carto_core1 (34,549,760 pairs each)"
+    },
+    "source1_1m_iq8": {
+      "label": "Source 1, 1M IQ8\n(on board, no network)",
+      "byte_rate": 2000000,
+      "fifo_holds_us": 512,
+      "worst_gap_us": 503,
+      "fifo_peak": 1024,
+      "outcome": "overflow in 48 ms",
+      "max_read_us": 431,
+      "note": "`lora lrroute 910525 s1-1000 13 2`, a busy-polling run with no network; a single FIFO read (up to 1020 bytes) took up to 431 us in the 576k bridge runs (read_us). docs/custom-firmware.md: a host-drained 1 MS/s stream overflows in milliseconds; on-chip DDC is the route"
+    }
+  },
+  "starts_576k": {
+    "_how": "Thirty 3-second bridge streams on source 0 at 910.525 MHz, gain 13, per configuration (runs.csv labels s0_576k_starts and s0_576k_starts_carto_core1).",
+    "carto_idle_core0": {
+      "starts": 30,
+      "clean": 29
+    },
+    "carto_idle_core1": {
+      "starts": 30,
+      "clean": 30
+    },
+    "long_runs_carto_core1": {
+      "runs": 3,
+      "secs": 60,
+      "clean": 3
+    }
+  }
+}
