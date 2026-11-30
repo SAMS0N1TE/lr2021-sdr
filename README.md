@@ -148,6 +148,17 @@ Three separate sessions ran for up to **391 seconds**, with no reported FIFO los
 
 [Read the live-streaming results](docs/live-streaming.md)
 
+### Raw routes over Ethernet
+
+<a href="research/lakeshark-streaming/README.md"><picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/lakeshark-fifo-margin-dark.png">
+  <img alt="Per route, the time the 1024-byte FIFO lasts against the worst gap between FIFO reads, streamed over the board's RJ45 in LakeShark: 125k 16-bit clean; 576k 8-bit overflowing before the fixes and clean for 3 × 60 s after; 1M 8-bit overflowing" src="docs/images/lakeshark-fifo-margin-light.png">
+</picture></a>
+
+In LakeShark's port, streaming over the board's RJ45, the **576,000 samples/s** raw route (source 0, 8-bit) ran **three 60-second sessions with no FIFO loss**. The worst gap between FIFO reads was 661 µs of the 889 µs the FIFO lasts at that rate. Before that it overflowed within a second, for two reasons: the capture loop slept too long between reads, and a background map worker on the capture core delayed it by up to 475 µs. At 1,000,000 samples/s a host-drained stream still overflows, as with this repository's firmware; that rate needs the on-chip down-conversion.
+
+[Read the LakeShark port results](research/lakeshark-streaming/README.md)
+
 ### Receive range
 
 Retuning tests against the board's own clock harmonics show the receive chain working from **100 MHz to 2740 MHz**, well beyond the datasheet bands.
