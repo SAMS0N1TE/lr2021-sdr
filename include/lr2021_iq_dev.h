@@ -50,7 +50,13 @@ typedef struct {
  * filter code is input_code, two bytes per pair (IQ8 for sources 0 and 1,
  * gain-tagged IQ6 for source 6). Sources 0 and 6 run at rate_hz; source 1 at
  * lr2021_iq_input_rate(input_code). Byte 0 of the route command, the input
- * code, sets these rates; the modem's own filter setting does not. */
+ * code, sets these rates; the modem's own filter setting does not.
+ * Sign convention: the library passes pairs on as the FIFO holds them, byte 0
+ * I and byte 1 Q (low and high halfword for IQ16), and never conjugates. On
+ * the LilyGO board that puts RF above the tuned frequency at positive
+ * frequency, for source 2 and for source 0 (code 17, 576000 pairs/s). A
+ * Core2021-LF port of source 0 at 192000 pairs/s had to negate Q (issue 6), so
+ * check the orientation with a known signal on a new board or setting. */
 enum { LR2021_IQ_ROUTE_SOURCE2=0, LR2021_IQ_ROUTE_SOURCE0=1, LR2021_IQ_ROUTE_SOURCE1=2,
        LR2021_IQ_ROUTE_SOURCE6=3, LR2021_IQ_ROUTE_RAW0B=4 };
 typedef struct {

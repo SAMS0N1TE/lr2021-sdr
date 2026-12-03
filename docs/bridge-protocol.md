@@ -161,7 +161,10 @@ its verification on this repository's board.
 | 28 | `u16 pairs` |
 | 30 | `u8 format`, `u8 shift` |
 
-Formats (I first, positive frequency is RF above the tuned frequency):
+Formats (I first, positive frequency is RF above the tuned frequency as
+measured on the LilyGO board; the device never conjugates, see the
+[sign convention](host-sdr.md#raw-receive-routes) for a report of the opposite
+on another board):
 
 | Format | Bytes per pair | Encoding |
 | ---: | ---: | --- |

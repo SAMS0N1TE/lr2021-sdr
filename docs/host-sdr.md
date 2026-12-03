@@ -285,6 +285,18 @@ go out as the `d = 4` code of the same rate (4 as 26, 7 as 29), and codes with
 exponent 0 or 1 (0, 1, 64, 65, 128, 129, 192, 193) are refused as an invalid
 argument. The SoapySDR list (17..39) has none of them.
 
+Sign convention: every route is passed on as the FIFO holds it, I first (byte 0
+of a two-byte pair, the low halfword of IQ16), and nothing in the library, the
+bridge, the SoapySDR module or the Python tools conjugates it. On the LilyGO
+board that orientation is measured: positive frequency is RF above the tuned
+frequency for source 2 and for source 0 (code 17, 576000 pairs/s, the table
+above). A port of source 0 to a Core2021-LF board at 192000 pairs/s had to
+negate Q to match known signals on the air
+([issue 6](https://github.com/SAMS0N1TE/lr2021-sdr/issues/6)); its input code
+and frequencies differ from the LilyGO check, and which of them flips the sign
+is not known yet. On a new board, route, input code or band, check the
+orientation with a known signal before relying on it.
+
 In earlier bounded lab captures on the same board, source 0 at 576000 pairs/s
 with input code 17 kept a +200 kHz tone within 0.91 dB of the +50 kHz level,
 against 16.4 dB below with input code 33.
