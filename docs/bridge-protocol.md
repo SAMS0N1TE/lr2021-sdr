@@ -110,6 +110,9 @@ run at `rate_hz` ([raw routes](host-sdr.md#raw-receive-routes)). Route 4 streams
 IQ8 at 4 times the bandwidth, like source 2.
 `radio_errors` is GetErrors after configuration; IMG_CAL (`0x0080`) is reported
 without failing, as it stays flagged near 100 MHz although reception works.
+Bit `0x8000` is the library's, not the chip's: CalibFE was refused below the
+150 MHz LF band edge and reception runs uncalibrated. A refusal at or above
+150 MHz still fails the configuration.
 
 TX record, 28 bytes: `u32 bytes`, `u32 crc32` of the uploaded bytes,
 `u32 rate_hz`, `u32 frequency_hz`, `i8 power_half_db` (SetTxParams units,

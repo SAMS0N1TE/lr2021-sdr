@@ -4,7 +4,9 @@
 int radio_init(void);
 int radio_configure(uint32_t hz);
 /* Applies a full receive configuration (frequency, LoRa BW 31250/62500, gain,
- * boost, path); errors gets GetErrors (IMG_CAL is reported, not refused). */
+ * boost, path); errors gets GetErrors (IMG_CAL is reported, not refused) plus
+ * LR2021_IQ_WARN_FE_CAL when CalibFE was refused below 150 MHz, which is also
+ * logged as a warning. */
 int radio_apply(const lr2021_iq_rx *rx, uint16_t *errors);
 int radio_info(void);
 const lr2021_iq_hal *radio_hal(void);

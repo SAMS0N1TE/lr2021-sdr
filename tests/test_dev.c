@@ -32,6 +32,11 @@ static bool iq8_count(void *c, const uint8_t *p, size_t n, uint64_t first)
     }
     return true;
 }
+/* HAL write that answers CalibFE with refuse_code and passes the rest on. */
+static int (*refuse_next)(void *, uint16_t, const uint8_t *, size_t);
+static int refuse_code;
+static int refuse_cal(void *c, uint16_t op, const uint8_t *a, size_t n)
+{ return op==0x0123 ? refuse_code : refuse_next(c,op,a,n); }
 static bool gain(void *c, uint8_t *step, uint8_t *boost)
 {
     counter *k=c;
@@ -153,6 +158,21 @@ int main(void)
     raw.rate_hz=576000; raw.route=1; CHECK(!lr2021_iq_dev_configure(&dev,&raw));
     CHECK(lr2021_iq_stream_checked(&dev.hal,10,iq8_count,&raw_pairs,&r)==LR2021_IQ_STATE);
     CHECK(!lr2021_iq_dev_configure(&dev,&rx));
+
+    /* CalibFE refused below the LF band (the simulator does so for FSK):
+     * configured, with the warning flag. Above 150 MHz a refusal still fails,
+     * and so does a bus error below it. */
+    raw.route=LR2021_IQ_ROUTE_SOURCE0; raw.input_code=17; raw.rate_hz=192000; raw.frequency_hz=100100000;
+    CHECK(!lr2021_iq_dev_configure(&dev,&raw) && dev.profile.configured);
+    CHECK(dev.errors==(LR2021_IQ_WARN_FE_CAL|LR2021_IQ_ERR_IMG_CAL));
+    raw.frequency_hz=433920000; CHECK(!lr2021_iq_dev_configure(&dev,&raw) && !dev.errors);
+    lr2021_iq_hal refuse=dev.hal; refuse.write=refuse_cal; refuse_next=dev.hal.write;
+    uint16_t cal_errors=0; refuse_code=LR2021_IQ_DATA;
+    CHECK(lr2021_iq_configure(&refuse,&raw,&cal_errors)==LR2021_IQ_DATA && !(cal_errors&LR2021_IQ_WARN_FE_CAL));
+    raw.frequency_hz=149000000;
+    CHECK(!lr2021_iq_configure(&refuse,&raw,&cal_errors) && cal_errors==LR2021_IQ_WARN_FE_CAL);
+    refuse_code=LR2021_IQ_IO; CHECK(lr2021_iq_configure(&refuse,&raw,&cal_errors)==LR2021_IQ_IO);
+    CHECK(!lr2021_iq_dev_configure(&dev,&rx) && !dev.errors);
 
     /* TX contract checks. */
     static int8_t iq[2*32767];

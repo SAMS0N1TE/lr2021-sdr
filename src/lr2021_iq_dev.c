@@ -130,7 +130,16 @@ int lr2021_iq_configure(const lr2021_iq_hal *h, const lr2021_iq_rx *c, uint16_t 
     if(!e)e=put(h,0x0111,NULL,0);
     const bool fsk_route=c->route && c->route!=LR2021_IQ_ROUTE_RAW0B;
     if(!e)e=put(h,0x0207,fsk_route?&fsk_type:&type,1);
-    if(!e)e=put(h,0x0123,cal,6);
+    /* CalibFE below the LF band: a refusal (radio status, not a bus error) is
+     * a warning. Clear its error flags so the rest runs as if it was skipped. */
+    bool cal_skipped=false;
+    if(!e) {
+        e=put(h,0x0123,cal,6);
+        if(e==LR2021_IQ_DATA && hz<LR2021_IQ_LF_CAL_HZ) {
+            cal_skipped=true;
+            e=put(h,0x0111,NULL,0);
+        }
+    }
     if(!e)e=put(h,0x0200,freq,4);
     if(!e)e=put(h,0x0201,rxpath,2);
     if(!e)e=put(h,0x021A,&step,1);
@@ -141,7 +150,7 @@ int lr2021_iq_configure(const lr2021_iq_hal *h, const lr2021_iq_rx *c, uint16_t 
     uint8_t err[2]={0};
     if(!e)e=h->read(h->context,0x0110,err,2);
     unsigned v=((unsigned)err[0]<<8)|err[1];
-    if(errors)*errors=(uint16_t)v;
+    if(errors)*errors=(uint16_t)(v|(cal_skipped?LR2021_IQ_WARN_FE_CAL:0u));
     if(!e && (v&~LR2021_IQ_ERR_IMG_CAL))e=LR2021_IQ_DATA;
     return e;
 }

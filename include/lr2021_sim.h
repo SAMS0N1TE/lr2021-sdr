@@ -12,7 +12,8 @@ extern "C" {
  * source-2 FIFO route at 4 x bandwidth, FSK RX with the source-0/1/6 FIFO
  * routes at the route's output rate (two bytes per pair: IQ8, or IQ6 with the
  * gain step in the low bits for source 6), and the 0x0293 selector-0 TX path that
- * drains the TX FIFO at the configured rate. It does not model RF, filters,
+ * drains the TX FIFO at the configured rate. CalibFE is refused below the LF
+ * band under packet type FSK, as reported on ROM 1.24. It does not model RF, filters,
  * calibration quality or the SRAM capture route. Not thread-safe except
  * lr2021_sim_now_us in real-time mode. */
 enum { LR2021_SIM_COUNTER=0, LR2021_SIM_TONE=1 };

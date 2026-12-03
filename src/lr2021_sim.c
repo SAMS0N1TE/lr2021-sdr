@@ -161,7 +161,11 @@ static uint8_t execute(lr2021_sim *s, uint16_t op, const uint8_t *a, size_t n)
             s->errors|=LR2021_IQ_ERR_HF_XOSC|LR2021_IQ_ERR_PLL_LOCK;
         return OK;
     case 0x0121: case 0x0206: return n==1 ? OK : PERR;
-    case 0x0123: return n==6 && idle ? OK : FAIL;
+    case 0x0123:
+        if(n!=6 || !idle)return FAIL;
+        /* Reported on ROM 1.24 (issue 6): refused for cells below the LF band
+         * under packet type FSK, e.g. cell 25 at 100.1 MHz. */
+        return s->packet_type==2 && (uint64_t)(((unsigned)a[0]<<8|a[1])&0x7FFFu)*4000000u<LR2021_IQ_LF_CAL_HZ ? FAIL : OK;
     case 0x0128: s->mode=STBY; return OK;
     case 0x0105: {
         if(n!=11)return PERR;

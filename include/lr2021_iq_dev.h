@@ -20,6 +20,15 @@ extern "C" {
 #define LR2021_IQ_ERR_HF_XOSC 0x0001u  /* 32 MHz reference did not start */
 #define LR2021_IQ_ERR_PLL_LOCK 0x0004u
 #define LR2021_IQ_ERR_IMG_CAL 0x0080u
+/* Datasheet low edge of the LF band (150 to 960 MHz). Below it ROM 1.24 can
+ * refuse CalibFE (0x0123) while reception still works uncalibrated: status
+ * 0x0101 for cell 25 (100.1 MHz) under packet type FSK, reported on a
+ * Core2021-LF board (issue 6). */
+#define LR2021_IQ_LF_CAL_HZ 150000000u
+/* Set by lr2021_iq_configure in *errors, not by GetErrors: CalibFE was
+ * refused below LR2021_IQ_LF_CAL_HZ, its error flags were cleared as if it had
+ * been skipped, and the receiver runs uncalibrated. A warning, not a failure. */
+#define LR2021_IQ_WARN_FE_CAL 0x8000u
 enum { LR2021_IQ_PATH_LF=0, LR2021_IQ_PATH_HF=1, LR2021_IQ_PATH_AUTO=2 };
 
 /* modes: bit0 standby, bit1 RX LF, bit2 TX LF, bit3 RX HF, bit4 TX HF.
@@ -102,7 +111,9 @@ int lr2021_iq_parse_ppm(const char *, int32_t *ppb);
  * and the reference does not start (HF_XOSC_START in GetErrors), it resets
  * again on the crystal, and goes back to TCXO only if the crystal fails too.
  * configure applies a receive configuration and fails on any radio error
- * except IMG_CAL, which is reported in *errors. */
+ * except IMG_CAL, which is reported in *errors, and a CalibFE refusal below
+ * LR2021_IQ_LF_CAL_HZ, reported as LR2021_IQ_WARN_FE_CAL. Above that edge a
+ * refused CalibFE is still an error. */
 int lr2021_iq_setup(const lr2021_iq_hal *, const lr2021_iq_board *, unsigned *major, unsigned *minor);
 int lr2021_iq_board_rfsw(const lr2021_iq_hal *, const lr2021_iq_board *);
 int lr2021_iq_configure(const lr2021_iq_hal *, const lr2021_iq_rx *, uint16_t *errors);

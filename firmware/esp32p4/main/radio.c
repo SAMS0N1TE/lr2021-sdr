@@ -10,6 +10,7 @@
 #include "esp_attr.h"
 #include "driver/i2c_master.h"
 #include "esp_timer.h"
+#include "esp_log.h"
 #include "esp_rom_sys.h"
 #include "nvs.h"
 #include <stdlib.h>
@@ -167,6 +168,9 @@ int radio_apply(const lr2021_iq_rx *rx, uint16_t *errors)
 {
     int e = lr2021_iq_dev_configure(&dev, rx);
     if(errors) *errors = dev.errors;
+    if(!e && (dev.errors & LR2021_IQ_WARN_FE_CAL))
+        ESP_LOGW("radio", "CalibFE refused at %lu Hz, below the 150 MHz LF band; receiving uncalibrated",
+                 (unsigned long)rx->frequency_hz);
     return e;
 }
 int radio_configure(uint32_t hz)
