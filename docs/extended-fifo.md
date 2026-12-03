@@ -32,6 +32,19 @@ sink, context, result)`. Existing APIs retain their 256-byte default. It checks
 the mapping and drains bounded chunks in the same way. Its caller must provide
 adequate stack for the local staging buffers and HAL calls.
 
+## Reader stalls at high rates
+
+Even extended, the FIFO holds only milliseconds: 1024 bytes are about 2.7 ms
+at 192000 IQ8 pairs/s, 0.9 ms at 576000, and 1 ms for source 2 at 250000
+pairs/s (4 bytes each). Any stall of the reader task that long overflows it,
+and the checked session ends on the sticky loss flag. A port to a Core2021-LF
+board hit this twice at 192000 pairs/s: once from a `0x0106` memory read
+(ReadRegMem32) and once from a blocking console write
+([issue 6](https://github.com/SAMS0N1TE/lr2021-sdr/issues/6)). Keep logging,
+console output and other radio commands out of the reader while it streams,
+and count the session's own `gain_read_every` samples (three `0x0106` reads
+each) against the same budget.
+
 ## Final comparison
 
 The checked diagnostic ran at the live receiver's task priority with UI and
