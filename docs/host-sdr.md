@@ -163,6 +163,18 @@ check per 4 KiB and no prediction, which gave the most consistent results at
 2 MB/s in 60-second runs. The local spidev backend and the simulator use 1020
 and 4096.
 
+Reading the level on every pass is the default and is what high rates need.
+A port to a Core2021-LF board at 192000 IQ8 pairs/s saw occasional overflow
+and underflow flags with `level_every` 4 or 8 and none with a level read on
+every pass; the chip fills the FIFO in lumps
+([issue 6](https://github.com/SAMS0N1TE/lr2021-sdr/issues/6)). The session
+therefore honours `level_every` only while the FIFO holds at least
+`LR2021_IQ_PREDICT_MIN_US` (10 ms) at the nominal rate, which for the 1 KiB
+FIFO means 102400 B/s or less (51200 two-byte pairs/s); faster, it reads the
+level on every pass. The cost of that read (`0x011C`, two SPI frames): about
+32 us at 26.67 MHz on the LilyGO board, and about 120 us at 16 MHz on the
+Core2021-LF board, nearly all of it chip BUSY time.
+
 ### Chip gain readback
 
 `lr2021_iq_read_gain` reads the gain step the chip is using, on any route,

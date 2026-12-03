@@ -89,16 +89,13 @@ int main(void)
     s=(lr2021_iq_session){50,1024,NULL,NULL,0,1020,4096,stage,sizeof(stage),0,0,NULL};
     CHECK(!lr2021_iq_stream_session(&dev.hal,&s,count,&k,&r) && !k.gaps && k.pairs>10000);
     CHECK(k.blocks<=k.pairs*4/4096+1 && r.validated_bytes==k.pairs*4);
-    /* Level prediction: a level read on every third pass only, still continuous. */
+    /* 1 MB/s fills the 1 KiB FIFO in 1 ms, under LR2021_IQ_PREDICT_MIN_US:
+     * level_every is ignored and the level is read on every pass, so a radio
+     * slower than nominal does not make it over-read. */
     unsigned polls_every=r.polls;
-    memset(&k,0,sizeof(k)); s.level_every=3;
-    CHECK(!lr2021_iq_stream_session(&dev.hal,&s,count,&k,&r) && !k.gaps && k.pairs>10000);
-    CHECK(r.polls*2<polls_every && r.validated_bytes==k.pairs*4);
-    /* A radio slower than nominal makes predictions over-read: the underflow
-     * flag ends the session and the bad block is never published. */
     sim.rate_percent=80; memset(&k,0,sizeof(k)); s.level_every=8;
-    CHECK(lr2021_iq_stream_session(&dev.hal,&s,count,&k,&r)==LR2021_IQ_DATA);
-    CHECK((r.fifo_flags&0x20) && !k.gaps && r.validated_bytes==k.pairs*4);
+    CHECK(!lr2021_iq_stream_session(&dev.hal,&s,count,&k,&r) && !k.gaps && k.pairs>8000);
+    CHECK(r.polls*2>polls_every && !(r.fifo_flags&0x30) && r.validated_bytes==k.pairs*4);
     sim.rate_percent=0; s.level_every=0;
     s.check_bytes=2048; s.max_read=1024;
     CHECK(lr2021_iq_stream_session(&dev.hal,&s,count,&k,&r)==LR2021_IQ_ARGUMENT);
@@ -136,6 +133,18 @@ int main(void)
     raw_pairs=0;
     CHECK(!lr2021_iq_stream_session(&dev.hal,&s,iq8_count,&raw_pairs,&r) && sim.route_rate==50000);
     CHECK(r.nominal_rate_hz==50000 && raw_pairs>2000 && raw_pairs<3000);
+    /* Level prediction where the FIFO holds 10 ms or more (source 6 at 50000
+     * pairs/s, 10.24 ms): a level read on every third pass only, still
+     * continuous. A radio slower than nominal makes predictions over-read: the
+     * underflow flag ends the session and the bad block is never published. */
+    unsigned raw_polls=r.polls;
+    raw_pairs=0; s.level_every=3;
+    CHECK(!lr2021_iq_stream_session(&dev.hal,&s,iq8_count,&raw_pairs,&r) && raw_pairs>2000);
+    CHECK(r.polls*2<raw_polls && raw_pairs==r.validated_bytes/2);
+    sim.rate_percent=80; raw_pairs=0; s.level_every=8;
+    CHECK(lr2021_iq_stream_session(&dev.hal,&s,iq8_count,&raw_pairs,&r)==LR2021_IQ_DATA);
+    CHECK((r.fifo_flags&0x20) && raw_pairs==r.validated_bytes/2);
+    sim.rate_percent=0; s.level_every=0;
     raw.rate_hz=0; CHECK(lr2021_iq_dev_configure(&dev,&raw)==LR2021_IQ_ARGUMENT);
     /* Source 1 runs at the input rate of its code, whatever rate_hz says. */
     CHECK(lr2021_iq_input_rate(33)==800000 && lr2021_iq_input_rate(28)==125000);

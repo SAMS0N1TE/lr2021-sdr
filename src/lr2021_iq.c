@@ -141,7 +141,6 @@ static int stream(const lr2021_iq_hal *h, unsigned duration,
         if(session->buffer){ pending=session->buffer; cap=session->buffer_size; }
         if(chunk%4 || chunk>1020 || check<chunk || check%4 || check+chunk>cap)return LR2021_IQ_ARGUMENT;
     }
-    const unsigned level_every=checked && session && session->level_every>1 ? session->level_every : 1;
     r->fifo_capacity=capacity;
     void *c=h->context;
     h->lock(c);
@@ -182,6 +181,11 @@ static int stream(const lr2021_iq_hal *h, unsigned duration,
     size_t pending_bytes=0;
     /* Level prediction state: the last FIFO level read, when, and bytes read since. */
     const uint64_t rate_bytes=(uint64_t)(raw?p.route_rate_hz:4*p.bandwidth_hz)*pair_bytes;
+    /* Prediction only while the FIFO holds LR2021_IQ_PREDICT_MIN_US at the
+     * nominal rate. Faster, the chip fills it in lumps and predicted reads
+     * over- and underflowed: there the level is read on every pass. */
+    const unsigned level_every=checked && session && session->level_every>1 &&
+        (uint64_t)capacity*1000000u>=rate_bytes*LR2021_IQ_PREDICT_MIN_US ? session->level_every : 1;
     uint64_t sample_us=0; size_t sample_level=0, drained=0; unsigned pass=0;
     unsigned gain_pass=0;
     r->start_us=start;

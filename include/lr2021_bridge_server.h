@@ -92,7 +92,9 @@ void lr2021_bridge_server_stop(lr2021_bridge_server *);
  * no stream runs. Adapters with fast large SPI frames use 1020 and 4096. */
 int lr2021_bridge_server_tune(lr2021_bridge_server *, unsigned max_read, unsigned check_bytes);
 /* Read the FIFO level on every Nth pass only, predicting the rest from the
- * nominal rate (lr2021_iq_session.level_every); 0 or 1 reads it every pass. */
+ * nominal rate (lr2021_iq_session.level_every); 0 or 1 reads it every pass.
+ * Ignored, with a level read on every pass, where the FIFO holds less than
+ * LR2021_IQ_PREDICT_MIN_US at the stream's rate. */
 int lr2021_bridge_server_predict(lr2021_bridge_server *, unsigned level_every);
 /* Staging buffer for check intervals above 4096 bytes: at least check_bytes +
  * max_read. The server keeps its 5 KiB internal buffer for the rest, so a

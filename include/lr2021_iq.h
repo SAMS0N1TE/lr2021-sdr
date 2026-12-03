@@ -8,6 +8,8 @@ extern "C" {
 #endif
 
 #define LR2021_IQ_WORDS 256u
+/* lr2021_iq_session.level_every applies only when the FIFO holds this long. */
+#define LR2021_IQ_PREDICT_MIN_US 10000u
 enum {
     LR2021_IQ_OK=0, LR2021_IQ_ARGUMENT=-1, LR2021_IQ_STATE=-2,
     LR2021_IQ_TIMEOUT=-3, LR2021_IQ_DATA=-4, LR2021_IQ_IO=-5
@@ -138,7 +140,15 @@ typedef struct {
     /* level_every N > 1: read the FIFO level on every Nth pass only and, in
      * between, read 90% of what the nominal rate delivered since. A wrong
      * estimate shows as FIFO underflow and ends the session; no data passes
-     * unchecked. 0 or 1 reads the level on every pass. */
+     * unchecked. 0 or 1, the default, reads the level on every pass.
+     * N is honoured only while the FIFO holds at least
+     * LR2021_IQ_PREDICT_MIN_US at the nominal rate (1 KiB: up to 102400 B/s,
+     * 51200 two-byte pairs/s); faster, the level is read on every pass. At
+     * 192000 IQ8 pairs/s (2.7 ms of FIFO) N = 4 and 8 gave over- and
+     * underflows on a Core2021-LF board while every pass was clean: the chip
+     * fills the FIFO in lumps (issue 6). The level read (0x011C, two SPI
+     * frames) costs about 32 us at 26.67 MHz on the LilyGO board and about
+     * 120 us at 16 MHz on the Core2021-LF board, nearly all of it BUSY. */
     unsigned level_every;
     unsigned gain_read_every;
     void (*chip_gain)(void *context, const lr2021_iq_gain_state *, uint64_t time_us);
