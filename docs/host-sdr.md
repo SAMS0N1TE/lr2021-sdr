@@ -275,6 +275,16 @@ Source 1 delivers pairs at 2.6 times the RX filter bandwidth of its FSK code
 (`lr2021_iq_input_rate`), and the SoapySDR module picks the code whose rate is
 closest to the one requested.
 
+The formula's divisor `d = ((code >> 3) & 7) + 1` can be 1, and the formula
+gives a rate for those codes, but the radio refuses them: on a Core2021-LF
+board (ROM 1.24), `0x0240` with code 4 answered status `0x0301`, a parameter
+error, while code 26, the same 500 kHz, was accepted
+([issue 6](https://github.com/SAMS0N1TE/lr2021-sdr/issues/6)). The library
+never sends a `d = 1` code (`lr2021_iq_filter_code`): codes with exponent 2..7
+go out as the `d = 4` code of the same rate (4 as 26, 7 as 29), and codes with
+exponent 0 or 1 (0, 1, 64, 65, 128, 129, 192, 193) are refused as an invalid
+argument. The SoapySDR list (17..39) has none of them.
+
 In earlier bounded lab captures on the same board, source 0 at 576000 pairs/s
 with input code 17 kept a +200 kHz tone within 0.91 dB of the +50 kHz level,
 against 16.4 dB below with input code 33.

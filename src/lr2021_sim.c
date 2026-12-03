@@ -219,7 +219,9 @@ static uint8_t execute(lr2021_sim *s, uint16_t op, const uint8_t *a, size_t n)
         s->route=a[5]; s->route_code=a[0];
         s->route_rate=((uint32_t)a[1]<<24)|((uint32_t)a[2]<<16)|((uint32_t)a[3]<<8)|a[4];
         return OK;
-    case 0x0240: return n==9 && s->packet_type==2 ? OK : FAIL;
+    case 0x0240:
+        if(n!=9 || s->packet_type!=2)return FAIL;
+        return (a[5]>>3)&7 ? OK : PERR; /* RX filter codes with d = 1, as reported (issue 6) */
     case 0x0293:
         if(n!=7 || s->packet_type!=0x0A || !idle)return FAIL;
         s->tx_n=((unsigned)a[0]<<8)|a[1];

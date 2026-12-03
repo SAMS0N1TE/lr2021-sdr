@@ -90,8 +90,18 @@ uint32_t lr2021_iq_bandwidth(unsigned rate);
  * bandwidth of datasheet Table 11-4, which the code packs as
  * 8 MHz x K[code >> 6] / (((code >> 3) & 7) + 1) / 2^(code & 7) with
  * K = 1, 13/14, 13/15, 13/18. Source 1 delivers pairs at this rate (measured:
- * code 33 at 799958, code 28 at 124795 pairs/s); rate_hz does not set it. */
+ * code 33 at 799958, code 28 at 124795 pairs/s); rate_hz does not set it.
+ * The formula also gives a rate for codes with d = 1 ((code >> 3) & 7 == 0),
+ * but the radio refuses them: on ROM 1.24, 0x0240 with code 4 answered status
+ * 0x0301 (parameter error) while code 26, the same 500 kHz, was accepted
+ * (issue 6). Send lr2021_iq_filter_code(code), never a d = 1 code. */
 unsigned lr2021_iq_input_rate(uint8_t code);
+/* The FSK RX filter code to send for code: the code itself when d > 1; for
+ * d = 1 with exponent 2..7 the d = 4 code of the same rate (4 -> 26, 7 -> 29);
+ * LR2021_IQ_ARGUMENT for d = 1 with exponent 0 or 1, which have no d = 4 form.
+ * lr2021_iq_rx_check refuses those, and lr2021_iq_configure sends the mapped
+ * code, which the device profile then reports as input_code. */
+int lr2021_iq_filter_code(uint8_t code);
 /* Pairs/s and bytes per pair of a receive configuration. */
 unsigned lr2021_iq_rx_rate(const lr2021_iq_rx *);
 unsigned lr2021_iq_rx_pair_bytes(const lr2021_iq_rx *);

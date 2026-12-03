@@ -146,6 +146,21 @@ int main(void)
     raw_pairs=0;
     CHECK(!lr2021_iq_stream_session(&dev.hal,&s,iq8_count,&raw_pairs,&r) && r.nominal_rate_hz==125000);
     CHECK(raw_pairs>5000 && raw_pairs<7000 && sim.route_rate==125000);
+    /* Filter codes with d = 1 are refused by the radio: code 4 goes out as
+     * code 26 (the same 500 kHz) in 0x0240 and 0x0290; codes 0 and 1 have no
+     * equivalent and are refused before touching the radio. */
+    CHECK(lr2021_iq_filter_code(4)==26 && lr2021_iq_filter_code(17)==17 && lr2021_iq_filter_code(7)==29);
+    CHECK(lr2021_iq_filter_code(0x44)==0x5A && lr2021_iq_filter_code(0)<0 && lr2021_iq_filter_code(65)<0);
+    CHECK(lr2021_iq_input_rate(4)==lr2021_iq_input_rate(26) && lr2021_iq_input_rate(0x44)==lr2021_iq_input_rate(0x5A));
+    raw.input_code=4;
+    CHECK(lr2021_iq_rx_rate(&raw)==500000 && !lr2021_iq_dev_configure(&dev,&raw) && dev.profile.input_code==26);
+    raw_pairs=0;
+    CHECK(!lr2021_iq_stream_session(&dev.hal,&s,iq8_count,&raw_pairs,&r) && sim.route_code==26);
+    CHECK(r.nominal_rate_hz==500000 && raw_pairs>20000 && raw_pairs<28000);
+    const uint8_t fsk4[9]={0,0,0x27,0x10,0,4,0,0x13,0x88};
+    CHECK(dev.hal.write(dev.hal.context,0x0240,fsk4,9)==LR2021_IQ_DATA);
+    raw.input_code=1; CHECK(lr2021_iq_dev_configure(&dev,&raw)==LR2021_IQ_ARGUMENT);
+    raw.input_code=28; CHECK(!lr2021_iq_dev_configure(&dev,&raw));
     lr2021_iq_rx raw0b={433920000,62500,0,0,2,LR2021_IQ_ROUTE_RAW0B,0,0};
     CHECK(lr2021_iq_rx_rate(&raw0b)==250000 && lr2021_iq_rx_pair_bytes(&raw0b)==2 && !lr2021_iq_rx_check(&raw0b));
     CHECK(!lr2021_iq_dev_configure(&dev,&raw0b) && !sim.packet_type && sim.lora_bw==3 && dev.profile.route==4);

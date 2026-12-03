@@ -12,6 +12,13 @@ unsigned lr2021_iq_input_rate(uint8_t code)
     uint64_t d=(uint64_t)den[code>>6]*(((code>>3)&7u)+1u)<<(code&7u);
     return (unsigned)((8000000ull*num[code>>6]+d/2)/d);
 }
+int lr2021_iq_filter_code(uint8_t code)
+{
+    if((code>>3)&7u)return code;
+    /* d = 1 is refused by the radio: rate x 4 / 4, d = 4 and exponent - 2. */
+    if((code&7u)<2)return LR2021_IQ_ARGUMENT;
+    return (int)((code&0xC0u)|(3u<<3)|((code&7u)-2u));
+}
 unsigned lr2021_iq_rx_rate(const lr2021_iq_rx *c)
 {
     if(c->route==LR2021_IQ_ROUTE_SOURCE1)return lr2021_iq_input_rate(c->input_code);
@@ -27,6 +34,7 @@ int lr2021_iq_rx_check(const lr2021_iq_rx *c)
         (c->route==LR2021_IQ_ROUTE_SOURCE1 ||
          (c->route && c->route!=LR2021_IQ_ROUTE_RAW0B ? c->rate_hz>=1000 && c->rate_hz<=4000000u
                                                       : lr2021_iq_rate(c->bandwidth_hz)!=0)) &&
+        (!c->route || c->route==LR2021_IQ_ROUTE_RAW0B || lr2021_iq_filter_code(c->input_code)>=0) &&
         c->gain_step<=13 && c->boost<=7 && c->path<=LR2021_IQ_PATH_AUTO ? 0 : LR2021_IQ_ARGUMENT;
 }
 const char *lr2021_iq_strerror(int e)
@@ -122,9 +130,11 @@ int lr2021_iq_configure(const lr2021_iq_hal *h, const lr2021_iq_rx *c, uint16_t 
     /* SF7, BW code 2..5 (31.25..250 kHz), CR 4/5; source-2 rate is 4 x BW. */
     const uint8_t bwcode=c->bandwidth_hz==31250?2:c->bandwidth_hz==62500?3:c->bandwidth_hz==125000?4:5;
     const uint8_t mod[2]={(uint8_t)(0x70|bwcode),0x10};
-    /* Raw routes: FSK at 10 kbit/s, no shaping, RX filter code input_code,
-     * 5 kHz deviation; the 0x0290 route sets the output rate. */
-    const uint8_t fsk_type=2, fsk[9]={0,0,0x27,0x10,0,c->input_code,0,0x13,0x88};
+    /* Raw routes: FSK at 10 kbit/s, no shaping, RX filter code input_code
+     * (d = 1 codes mapped, see lr2021_iq_filter_code), 5 kHz deviation; the
+     * 0x0290 route sets the output rate. */
+    const int fc=lr2021_iq_filter_code(c->input_code);
+    const uint8_t fsk_type=2, fsk[9]={0,0,0x27,0x10,0,(uint8_t)(fc<0?0:fc),0,0x13,0x88};
     const uint8_t pkt[4]={0,8,255,2}, sync=0x12;
     e=h->standby(h->context);
     if(!e)e=put(h,0x0111,NULL,0);
@@ -282,7 +292,10 @@ static int configure(lr2021_iq_dev *d, const lr2021_iq_rx *c)
         p->spreading_factor=7; p->exclusive_lora=true; p->configured=true;
         p->rx_path=(uint8_t)lr2021_iq_path(c->frequency_hz,c->path);
         p->gain_step=c->gain_step; p->rx_boost=c->boost;
-        p->route=c->route; p->input_code=c->input_code; p->route_rate_hz=c->route?lr2021_iq_rx_rate(c):0;
+        /* The 0x0290 route takes the profile's code: the one 0x0240 accepted. */
+        const int fc=lr2021_iq_filter_code(c->input_code);
+        p->route=c->route; p->input_code=fc<0?c->input_code:(uint8_t)fc;
+        p->route_rate_hz=c->route?lr2021_iq_rx_rate(c):0;
     }
     return e;
 }

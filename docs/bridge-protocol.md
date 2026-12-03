@@ -102,7 +102,8 @@ RX record, 17 bytes: `u32 frequency_hz` (100000000..2740000000),
 `u8 path` (0 LF, 1 HF, 2 automatic: LF below 1.5 GHz), `u8 route` (0 source 2,
 1 source 0, 2 source 1, 3 source 6, 4 source 0 in packet type 0x0B),
 `u8 input_code` (FSK RX filter code for
-routes 1..3), `u32 rate_hz` (output rate for routes 1..3, 1000..4000000). The
+routes 1..3; a `d = 1` code is sent as its `d = 4` equivalent or refused, see
+[raw routes](host-sdr.md#raw-receive-routes)), `u32 rate_hz` (output rate for routes 1..3, 1000..4000000). The
 first 11 bytes alone select source 2. The source-2 rate is 4 times the
 bandwidth, 125000 to 1000000 complex pairs/s
 ([receive range report](../research/rx-range-and-gain/README.md)); routes 1..3
