@@ -13,8 +13,12 @@ extern "C" {
  * Measured limits (research/rx-range-and-gain): reception tracks 100 MHz to
  * 2740 MHz; IMG_CAL is still flagged near 100 MHz and PLL_LOCK above about
  * 2750 MHz. LF below 1.5 GHz and HF above is the automatic path choice. */
+#ifndef LR2021_IQ_MIN_HZ
 #define LR2021_IQ_MIN_HZ 100000000u
+#endif
+#ifndef LR2021_IQ_MAX_HZ
 #define LR2021_IQ_MAX_HZ 2740000000u
+#endif
 #define LR2021_IQ_HF_HZ 1500000000u
 #define LR2021_IQ_RFSW_MAX 6
 #define LR2021_IQ_ERR_HF_XOSC 0x0001u  /* 32 MHz reference did not start */

@@ -70,6 +70,53 @@ config LRIQ_SPI_HZ
     int "Radio SPI clock in Hz (26666666 is the tested ceiling on the LilyGO board)"
     range 1000000 30000000
     default 26666666
+config LRIQ_RADIO_B
+    bool "Second radio (B) on SPI3 with its own pins"
+    default n
+    help
+        Radio B is a plain-GPIO board (no XL9535) with the same TCXO and RF
+        switch settings as radio A. Its pins are saved separately with
+        `radio b` then `board set ...` and `board save`.
+config LRIQ_B_SCLK
+    int "Radio B SPI SCLK GPIO"
+    depends on LRIQ_RADIO_B
+    range 0 54
+    default 2
+config LRIQ_B_MOSI
+    int "Radio B SPI MOSI GPIO"
+    depends on LRIQ_RADIO_B
+    range 0 54
+    default 3
+config LRIQ_B_MISO
+    int "Radio B SPI MISO GPIO"
+    depends on LRIQ_RADIO_B
+    range 0 54
+    default 6
+config LRIQ_B_CS
+    int "Radio B CS GPIO"
+    depends on LRIQ_RADIO_B
+    range 0 54
+    default 47
+config LRIQ_B_BUSY
+    int "Radio B BUSY GPIO"
+    depends on LRIQ_RADIO_B
+    range 0 54
+    default 48
+config LRIQ_B_RESET
+    int "Radio B RESET GPIO"
+    depends on LRIQ_RADIO_B
+    range 0 54
+    default 1
+config LRIQ_B_IRQ
+    int "Radio B optional IRQ GPIO (-1 for none)"
+    depends on LRIQ_RADIO_B
+    range -1 54
+    default -1
+config LRIQ_B_FREQ_PPB
+    int "Radio B reference frequency correction in ppb"
+    depends on LRIQ_RADIO_B
+    range -100000 100000
+    default 0
 config LRIQ_BRIDGE_BAUD
     int "Default bridge UART baud (4000000 is the tested ceiling on the LilyGO CH343)"
     range 115200 5000000

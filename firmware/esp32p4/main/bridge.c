@@ -94,10 +94,11 @@ static int send_active(void *ctx, const uint8_t *p, size_t n)
 static void send_take(void *ctx) { (void)ctx; xSemaphoreTake(send_lock, portMAX_DELAY); }
 static void send_give(void *ctx) { (void)ctx; xSemaphoreGive(send_lock); }
 static void wake(void *ctx) { (void)ctx; xTaskNotifyGive(worker_task); }
+static int session_radio;   /* the radio selected when the session began */
 static int configure(void *ctx, const lr2021_iq_rx *rx, uint16_t *errors)
 {
     (void)ctx;
-    int e = radio_apply(rx, errors);
+    int e = radio_apply_n(session_radio, rx, errors);
     if(!e) server.radio.rx = *rx;
     return e;
 }
@@ -146,12 +147,14 @@ int bridge_init(void)
 
 int bridge_session(const bridge_transport *t)
 {
-    if(!radio_dev()->profile.lr2021 || bridge_init()) return -1;
+    if(!radio_ready() || !radio_dev()->profile.lr2021 || bridge_init()) return -1;
     if(xSemaphoreTake(session_lock, 0) != pdTRUE) return -2;
+    session_radio = radio_selected();
+    lr2021_iq_dev *d = radio_dev_n(session_radio);
     const lr2021_bridge_io io = {.send=send_active, .lock=send_take, .unlock=send_give, .wake=wake};
-    const lr2021_bridge_radio radio = {.hal=radio_hal(), .board=radio_board(), .configure=configure,
-        .rx=radio_dev()->rx, .rom_major=(uint8_t)radio_dev()->profile.fw_major,
-        .rom_minor=(uint8_t)radio_dev()->profile.fw_minor,
+    const lr2021_bridge_radio radio = {.hal=radio_hal_n(session_radio), .board=radio_board_n(session_radio),
+        .configure=configure, .rx=d->rx, .rom_major=(uint8_t)d->profile.fw_major,
+        .rom_minor=(uint8_t)d->profile.fw_minor,
         .caps=LR2021_BRIDGE_CAP_RX|LR2021_BRIDGE_CAP_TX|LR2021_BRIDGE_CAP_TIMED_TX|
               LR2021_BRIDGE_CAP_LIVE_GAIN|LR2021_BRIDGE_CAP_RATE_250K|LR2021_BRIDGE_CAP_CS12|
               LR2021_BRIDGE_CAP_TX_CHECKED|LR2021_BRIDGE_CAP_RAW_ROUTES|LR2021_BRIDGE_CAP_GAIN_READBACK,
@@ -220,7 +223,7 @@ int bridge_command(int argc, char **argv)
     if(argc > 2 || baud < 115200 || baud > 5000000) {
         puts("usage: bridge [115200..5000000 baud]"); return 1;
     }
-    if(!radio_dev()->profile.lr2021) { puts("lrbridge: radio not initialized"); return 1; }
+    if(!radio_ready() || !radio_dev()->profile.lr2021) { puts("lrbridge: radio not initialized"); return 1; }
     if(bridge_init()) { puts("lrbridge: no memory for the bridge"); return 1; }
     if(bridge_busy()) { puts("lrbridge: a TCP session holds the radio"); return 1; }
     printf("lrbridge: baud=%lu\n", baud);

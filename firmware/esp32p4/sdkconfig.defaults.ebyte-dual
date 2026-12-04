@@ -1,0 +1,16 @@
+# Two E80-900MBL-02 carriers on one Waveshare ESP32-P4-NANO.
+# Use with sdkconfig.defaults.ebyte-e80 (radio A pins, TCXO 2.2 V / 64000 ticks, no RF switch):
+#   idf.py -B build/ebyte-dual -DSDKCONFIG=build/ebyte-dual/sdkconfig \
+#     -DSDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.defaults.ebyte-e80;sdkconfig.defaults.ebyte-dual" build
+# Radio A on SPI2: RST 23, BUSY 5, MISO 4, MOSI 22, SCK 21, NSS 20.
+# Radio B on SPI3: RST 1, BUSY 48, MISO 6, MOSI 3, SCK 32, NSS 47.
+# Checked with `dualcheck 3000`: PASS at 125000 pairs/s on each radio.
+# Tie each carrier's STM32 NRST to GND; GPIO 26/27 are USB and refused.
+CONFIG_LRIQ_RADIO_B=y
+CONFIG_LRIQ_B_SCLK=32
+CONFIG_LRIQ_B_MOSI=3
+CONFIG_LRIQ_B_MISO=6
+CONFIG_LRIQ_B_CS=47
+CONFIG_LRIQ_B_BUSY=48
+CONFIG_LRIQ_B_RESET=1
+CONFIG_LRIQ_B_IRQ=-1

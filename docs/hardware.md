@@ -15,6 +15,11 @@ Choose the antenna for the operating band. The live P25 reception work used an e
 
 Independent TX measurements used a HackRF receiver. It records the transmitted RF for decoding and comparison with the source waveform.
 
+## Ebyte E80-900M2212S evaluation kit
+
+See the [Ebyte bring-up notes](ebyte-e80.md) for the carrier pin map,
+external SPI wiring and antenna routing.
+
 ## Waveshare Core2021-XF
 
 The [Core2021-XF](https://docs.waveshare.com/Core2021-XF) is an LR2021 module with a **32 MHz crystal, not a TCXO**. Run it with TCXO off. Asked for TCXO mode, the chip reports HF_XOSC_START and PLL_LOCK (GetErrors bits 0 and 2). The firmware and host library then reset the radio and start it on the crystal, and `info` shows `clock=crystal (TCXO did not start)`.

@@ -1,7 +1,24 @@
 #pragma once
+#include <stdbool.h>
 #include "lr2021_iq.h"
 #include "lr2021_iq_dev.h"
+/* Up to two radios: A on SPI2, B on SPI3 (CONFIG_LRIQ_RADIO_B). Calls without
+ * _n act on the selected radio (`radio a|b`); _n takes 0 for A, 1 for B. */
+int radio_count(void);
+int radio_select(int radio);
+int radio_selected(void);
+int radio_init_n(int radio);
+int radio_init_error(int radio);
+bool radio_ready_n(int radio);
+bool radio_ready(void);
+int radio_info_n(int radio);
+int radio_apply_n(int radio, const lr2021_iq_rx *rx, uint16_t *errors);
+const lr2021_iq_hal *radio_hal_n(int radio);
+lr2021_iq_dev *radio_dev_n(int radio);
+const lr2021_iq_board *radio_board_n(int radio);
+
 int radio_init(void);
+int radio_retry(int hz);
 int radio_configure(uint32_t hz);
 /* Applies a full receive configuration (frequency, LoRa BW 31250/62500, gain,
  * boost, path); errors gets GetErrors (IMG_CAL is reported, not refused). */

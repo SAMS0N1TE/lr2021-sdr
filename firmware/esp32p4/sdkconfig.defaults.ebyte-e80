@@ -1,0 +1,19 @@
+# E80-900MBL-02 on a Waveshare ESP32-P4-NANO via the carrier's SPI header.
+# The Ebyte carrier supplies radio power. Hold its STM32 RST low.
+# Use on top of sdkconfig.defaults:
+#   idf.py -B build/ebyte -DSDKCONFIG=build/ebyte/sdkconfig \
+#     -DSDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.defaults.ebyte-e80" build
+# See docs/ebyte-e80.md.
+CONFIG_LRIQ_LILYGO=n
+CONFIG_LRIQ_RESET=23
+CONFIG_LRIQ_BUSY=5
+CONFIG_LRIQ_MISO=4
+CONFIG_LRIQ_CS=20
+CONFIG_LRIQ_SCLK=21
+CONFIG_LRIQ_MOSI=22
+CONFIG_LRIQ_IRQ=-1
+CONFIG_LRIQ_TCXO=y
+CONFIG_LRIQ_TCXO_VOLTAGE=3
+CONFIG_LRIQ_TCXO_TICKS=64000
+CONFIG_LRIQ_RFSW=n
+CONFIG_LRIQ_SPI_HZ=16000000
