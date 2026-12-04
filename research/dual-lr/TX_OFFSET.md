@@ -32,6 +32,15 @@ T-Display-P4 with an LR2021.
 - Over the air, with both corrections in, the T-Display decoded B's FT8 at
   915.0 MHz in USB mode: SNR +7 dB, time offset -0.1 s, 1488 Hz audio.
 
+Carrier error at 903.0015 MHz, one HackRF capture each:
+
+| Radio | Correction | Error (Hz) |
+| --- | --- | ---: |
+| T-Display-P4 | none | -163 |
+| T-Display-P4 | crystal -0.249 ppm + transmit +0.055 ppm | +14.6 |
+| Ebyte E80, radio B | crystal -0.050 ppm only | +40 |
+| Ebyte E80, radio B | crystal + transmit +0.044 ppm | +0.2 |
+
 ## T-Display warm-up
 
 | Time after boot | Crystal (ppm) |

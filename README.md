@@ -62,6 +62,7 @@ This repository holds the radio access library, the host SDR support (C client, 
 | Receive on the handheld | P25 Phase 1 voice, POCSAG, and analog FM through the LR2021 in LakeShark. | [Receive](docs/receive.md) |
 | Record | Capture raw I/Q for offline decoding, replay, and signal analysis. | [Recording](docs/voice-capture.md) |
 | Transmit from the console | Upload and send custom waveforms, and replay OOK and FSK captures. | [Transmit](docs/transmit.md) |
+| Two radios on one ESP32-P4 | Two LR2021s on separate SPI buses: LTE cell search, UAT 978, Classic Bluetooth LAP search and a live transponder. FLRC between them at up to 1,263 kbps. | [Ebyte E80](docs/ebyte-e80.md) |
 
 ## Start here
 
@@ -137,6 +138,31 @@ Live reception has produced audible P25 Phase 1 calls. A saved recording also de
 Transmit tests sent P25 voice-data bursts carrying a test tone. An independent receiver recovered **72 voice frames** and reconstructed the expected tone.
 
 [P25 results and setup](docs/p25.md) · [Listen to the recovered TX tone](research/tx-p25/evidence/v13-p25-voice19200/recovered.wav)
+
+## Two radios, transmit accuracy and the RX FIFO
+
+### Two LR2021s on one ESP32-P4
+
+[![FLRC goodput between two LR2021s: 231, 504, 849 and 1263 kbps at 260, 650, 1300 and 2600 kbps on air](docs/images/flrc-goodput.png)](research/dual-lr/FLRC.md)
+
+Two Ebyte E80 kits on one ESP32-P4-NANO, each radio on its own SPI bus. Over FLRC at 2,600 kbps on air, **1,263 kbps** of byte-exact packets got through, with a bit error rate under 1e-4.
+
+- Console commands in the two-radio build: LTE cell search, UAT 978, Classic Bluetooth LAP search and a live transponder
+- Hardware timestamps on the two radios agree to about 135 ns per packet; round-trip ranging between them is measured too
+
+[Two-radio reports](research/dual-lr/README.md) / [Wiring and build](docs/ebyte-e80.md)
+
+### Transmit accuracy
+
+[![Transmit offset over the receive crystal per board, and carrier error at 903 MHz with and without correction](docs/images/lr2021-tx-accuracy.png)](research/dual-lr/TX_OFFSET.md)
+
+Both boards tested transmit 0.04 to 0.07 ppm above the crystal value their own receiver measures. With the crystal taken from an LTE cell and that offset added, a carrier aimed at 903.0015 MHz landed **0.2 Hz** from the aim on the Ebyte radio and 14.6 Hz on the T-Display-P4, which was 163 Hz off uncorrected.
+
+### The RX FIFO stops when full
+
+[![Spectrum of one carrier through an on-chip down-converter, before and after filling the samples lost at each FIFO switch](docs/images/chip-fifo-fill.png)](research/dual-lr/FIFO_SWITCH.md)
+
+A Patch RAM program on the LR2021's own CPU mixed and decimated 1,000,000 samples/s to 125,000. It switched capture buffers on the FIFO full interrupt, but the FIFO stops at full, so about 2 input pairs were lost at every switch and one carrier came out as a row of lines. Counting the loss on the chip's 32 MHz clock and filling it gives one line again.
 
 ## Receiver measurements
 
