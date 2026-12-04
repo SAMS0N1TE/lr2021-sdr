@@ -8,7 +8,8 @@ at 115200 baud, 8N1.
 With the STM32 held in reset, an ESP32-P4 drives the radio over the J2
 header and runs the full capture firmware. Two kits on one ESP32-P4-NANO
 give a two-radio receiver and transmitter; see
-[Two kits on one P4-NANO](#two-kits-on-one-p4-nano).
+[Two kits on one P4-NANO](#two-kits-on-one-p4-nano) and the
+[dual-radio research](../research/dual-lr/README.md).
 
 ## Reference files
 

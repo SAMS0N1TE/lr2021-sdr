@@ -23,6 +23,7 @@ Follow the measurements behind the features, or reproduce an experiment.
 | Undocumented host opcodes, read-only probes, commands not to call | [Undocumented commands](undocumented-commands.md) |
 | Debug console commands and the raw0b route on the board | [Debug console check](../research/debug-console-check/README.md) |
 | LakeShark's port over Ethernet: raw routes to 576 kS/s, a busy neighbour on the capture core, the board's receive ring | [LakeShark port](../research/lakeshark-streaming/README.md) |
+| Two LR2021s on one ESP32-P4: FLRC links, timestamps, ranging, TX offset, UAT, LTE, Bluetooth, DECT, analog FM | [Two LR2021s](../research/dual-lr/README.md) |
 
 Related work: [beala/lr2021-re](https://github.com/beala/lr2021-re) maps the
 LR2021 ROM 1.24 command router, the AGC registers, the PRAM patch and a
