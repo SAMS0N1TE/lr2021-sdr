@@ -210,6 +210,14 @@ static int dualcheck_cmd(int argc,char **argv)
     return fails?1:0;
 }
 
+int uat_command(int argc,char **argv);
+int xpond_command(int argc,char **argv);
+int cell_command(int argc,char **argv);
+int cellscan_command(int argc,char **argv);
+int cellwatch_command(int argc,char **argv);
+int btraw_command(int argc,char **argv);
+int bthunt_command(int argc,char **argv);
+int btself_command(int argc,char **argv);
 static int wiring_cmd(int argc,char **argv)
 { (void)argc; (void)argv; puts("Rebooting; the wiring test runs first at boot."); fflush(stdout); esp_restart(); return 0; }
 
@@ -280,7 +288,15 @@ void app_main(void)
         {.command="wifi",.help="Wi-Fi station and TCP bridge: wifi | wifi set <ssid> <password> | wifi clear",.func=wifi_command},
         {.command="bridge",.help="Serve the binary bridge protocol on this port until BYE",.func=bridge_command},
         {.command="radio",.help="Show both radios, or select one for every other command: radio [a|b]",.func=radio_cmd},
-        {.command="dualcheck",.help="Checked FIFO capture on both radios at once for 1..3000 ms",.func=dualcheck_cmd}
+        {.command="dualcheck",.help="Checked FIFO capture on both radios at once for 1..3000 ms",.func=dualcheck_cmd},
+        {.command="uat",.help="978 MHz UAT in GFSK packet mode: uat [s] [down|up] [a|b] [g0..g7]",.func=uat_command},
+        {.command="xpond",.help="Live transponder: A receives f1, B re-sends at f1+shift: xpond <MHz> [shift] [s] [pPOWER]",.func=xpond_command},
+        {.command="cell",.help="LTE PSS/SSS cell search at one centre: cell <MHz> [a|b] [gN]",.func=cell_command},
+        {.command="cellscan",.help="LTE cell search over a range: cellscan <from> <to> [step kHz] [a|b] [gN]",.func=cellscan_command},
+        {.command="cellwatch",.help="Both radios: B sweeps 600/700/850 MHz, A checks LTE PCI and GSM FCCH, alarms: cellwatch [secs] [swap] [base S]",.func=cellwatch_command},
+        {.command="btraw",.help="GFSK 1 Mbps raw bits at a BR channel, LAP search: btraw <ch> [a|b] [secs] [syncN] [preN] [lenN]",.func=btraw_command},
+        {.command="bthunt",.help="Both radios hunt classic Bluetooth LAPs: bthunt [secs] [chA] [chB] [hop S]",.func=bthunt_command},
+        {.command="btself",.help="B sends synthetic BT access codes (2.4 GHz, -10 dBm), A hunts them: btself [ch] [secs] [pHALFDB]",.func=btself_command}
     };
     for(unsigned i=0;i<sizeof(commands)/sizeof(commands[0]);i++)
         ESP_ERROR_CHECK(esp_console_cmd_register(&commands[i]));
