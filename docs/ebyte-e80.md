@@ -11,6 +11,10 @@ give a two-radio receiver and transmitter; see
 [Two kits on one P4-NANO](#two-kits-on-one-p4-nano) and the
 [dual-radio research](../research/dual-lr/README.md).
 
+Test results for the kit (receive streaming, transmit accuracy, RSSI against
+a second LR2021 board, noise floor, tuning range, kit-to-kit links):
+[E80 test report (PDF)](ebyte-e80-test-results.pdf).
+
 ## Reference files
 
 - [Carrier schematic](https://www.ebyte.com/Uploadfiles/Files/2026-4-3/202643163236203.pdf)

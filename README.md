@@ -150,7 +150,7 @@ Two Ebyte E80 kits on one ESP32-P4-NANO, each radio on its own SPI bus. Over FLR
 - Console commands in the two-radio build: LTE cell search, UAT 978, Classic Bluetooth LAP search and a live transponder
 - Hardware timestamps on the two radios agree to about 135 ns per packet; round-trip ranging between them is measured too
 
-[Two-radio reports](research/dual-lr/README.md) / [Wiring and build](docs/ebyte-e80.md)
+[Two-radio reports](research/dual-lr/README.md) / [Wiring and build](docs/ebyte-e80.md) / [E80 test report (PDF)](docs/ebyte-e80-test-results.pdf)
 
 ### Transmit accuracy
 
