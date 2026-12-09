@@ -96,7 +96,7 @@ size_t lr2021_bridge_pack_rx(uint8_t *p, const lr2021_bridge_rx *m)
 {
     P32(p,m->frequency_hz); P32(p+4,m->bandwidth_hz);
     p[8]=m->gain_step; p[9]=m->boost; p[10]=m->path;
-    p[11]=m->route; p[12]=m->input_code; P32(p+13,m->rate_hz); return 17;
+    p[11]=m->route; p[12]=m->input_code; P32(p+13,m->rate_hz); return LR2021_BRIDGE_RX_BYTES;
 }
 int lr2021_bridge_unpack_rx(const uint8_t *p, size_t n, lr2021_bridge_rx *m)
 {

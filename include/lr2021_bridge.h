@@ -30,6 +30,7 @@ extern "C" {
 #define LR2021_BRIDGE_MAX_PAYLOAD 2048u
 #define LR2021_BRIDGE_MAX_FRAME (LR2021_BRIDGE_HEADER+LR2021_BRIDGE_MAX_PAYLOAD+4u)
 #define LR2021_BRIDGE_RX_DATA_HEADER 32u
+#define LR2021_BRIDGE_RX_BYTES 17u      /* SET_RX request, lr2021_bridge_pack_rx */
 #define LR2021_BRIDGE_RX_MAX_PAIRS 960u   /* two-byte formats; CS16 frames hold 480 */
 #define LR2021_BRIDGE_RX_MAX_BYTES 1920u
 #define LR2021_BRIDGE_TX_CHUNK 1024u
@@ -109,7 +110,7 @@ typedef struct {
     uint8_t gain_step, boost, path;      /* path 0 LF, 1 HF, 2 auto */
     uint8_t route, input_code;           /* 0 source 2; 1, 2, 3 sources 0, 1, 6 */
     uint32_t rate_hz;                    /* output rate of routes 1..3 */
-} lr2021_bridge_rx;                      /* 17 bytes; 11 = route 0 */
+} lr2021_bridge_rx;                      /* LR2021_BRIDGE_RX_BYTES; 11 = route 0 */
 typedef struct {
     int32_t status;
     uint16_t radio_errors;      /* GetErrors after configuration */

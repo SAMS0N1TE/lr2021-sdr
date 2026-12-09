@@ -335,7 +335,9 @@ const lr2021_bridge_hello *lr2021_host_hello(const lr2021_host *h) { return &h->
 
 int lr2021_host_set_rx(lr2021_host *h, const lr2021_bridge_rx *rx, lr2021_bridge_rx_ack *ack)
 {
-    uint8_t p[16], r[16]; size_t n=0;
+    /* 16 bytes was one short once the request grew to 17: on macOS the
+       stack protector aborted the first tune (lr2021_tcp, SoapySDR). */
+    uint8_t p[LR2021_BRIDGE_RX_BYTES], r[16]; size_t n=0;
     size_t len=lr2021_bridge_pack_rx(p,rx);
     int e=request(h,LR2021_BRIDGE_SET_RX,p,len,r,sizeof(r),&n,h->timeout_ms+3000);
     if(ack){ ack->status=e; ack->radio_errors=n>=6?lr2021_bridge_get16(r):0; ack->rate_hz=n>=6?lr2021_bridge_get32(r+2):0; }
