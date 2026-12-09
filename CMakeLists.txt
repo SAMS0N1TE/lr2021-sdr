@@ -112,8 +112,14 @@ if(UNIX OR MINGW)
     find_library(GPIOD_LIBRARY gpiod)
     if(GPIOD_INCLUDE_DIR AND GPIOD_LIBRARY)
       include(CheckSymbolExists)
+      # The check links a test program, so it needs the library as well as the
+      # header: with the header alone it fails on every version and v2 builds
+      # against the v1 API.
       set(CMAKE_REQUIRED_INCLUDES ${GPIOD_INCLUDE_DIR})
+      set(CMAKE_REQUIRED_LIBRARIES ${GPIOD_LIBRARY})
       check_symbol_exists(gpiod_chip_request_lines gpiod.h LR2021_GPIOD_V2)
+      unset(CMAKE_REQUIRED_INCLUDES)
+      unset(CMAKE_REQUIRED_LIBRARIES)
       target_include_directories(lr2021_host PRIVATE ${GPIOD_INCLUDE_DIR})
       target_link_libraries(lr2021_host PRIVATE ${GPIOD_LIBRARY})
       target_compile_definitions(lr2021_host PRIVATE LR2021_HAVE_GPIOD
