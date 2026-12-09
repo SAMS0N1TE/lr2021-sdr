@@ -1,13 +1,10 @@
 #pragma once
 #include <stddef.h>
 #include <stdint.h>
+#include "esp_err.h"
 typedef unsigned nvs_handle_t;
 #define NVS_READONLY 0
 #define NVS_READWRITE 1
-#define ESP_ERR_NVS_NOT_FOUND 1
-#define ESP_ERR_INVALID_VERSION 2
-#define ESP_ERR_INVALID_SIZE 3
-#define ESP_ERR_INVALID_ARG 4
 int nvs_open(const char *, int, nvs_handle_t *);
 void nvs_close(nvs_handle_t);
 int nvs_get_u32(nvs_handle_t, const char *, uint32_t *);
