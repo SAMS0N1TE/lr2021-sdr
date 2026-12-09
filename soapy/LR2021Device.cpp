@@ -245,10 +245,11 @@ public:
         i.key=key; i.type=SoapySDR::ArgInfo::INT;
         if(key=="chip_gain_step") {
             i.name="Chip gain step"; i.range=SoapySDR::Range(1,13);
-            i.description="Gain step the LR2021 is using, 1 to 13, read from the chip";
+            i.description="Gain step the LR2021 is using, 1 to 13, read from the chip; "
+                          "outside receive, the manual step it is set to";
         } else if(key=="chip_gain_value") {
             i.name="Chip gain value"; i.range=SoapySDR::Range(0,511);
-            i.description="Raw gain value of the current step, unscaled";
+            i.description="Raw gain value of the current step, unscaled; 0 outside receive";
         }
         return i;
     }
@@ -257,7 +258,14 @@ public:
         if(dir!=SOAPY_SDR_RX || (key!="chip_gain_step" && key!="chip_gain_value"))
             throw std::invalid_argument("lr2021: unknown sensor "+key);
         lr2021_bridge_gain g;
-        if(lr2021_host_get_gain(host,&g))throw std::runtime_error("lr2021: gain readback failed");
+        const int e=lr2021_host_get_gain(host,&g);
+        /* Outside receive the device answers STATE: the chip's step and gain
+           fields read 0x1FF in standby and only the manual setting means
+           anything. Report that instead of failing, or SoapySDRUtil --probe
+           (which reads every sensor) fails on any idle radio. */
+        if(e==LR2021_IQ_STATE)
+            return std::to_string(key=="chip_gain_step"?(unsigned)g.manual:0u);
+        if(e)throw std::runtime_error("lr2021: gain readback failed");
         return std::to_string(key=="chip_gain_step"?(unsigned)g.step:(unsigned)g.gain_value);
     }
 

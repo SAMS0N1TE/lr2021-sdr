@@ -7,6 +7,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <stdexcept>
+#include <string>
 #include <vector>
 #define CHECK(x) do { if(!(x)) { std::fprintf(stderr,"line %d: %s\n",__LINE__,#x); return 1; } } while(0)
 
@@ -48,9 +49,11 @@ int main()
     CHECK(!d->getGainMode(SOAPY_SDR_RX,0) && d->getGain(SOAPY_SDR_RX,0,"STEP")==13);
     std::vector<std::string> sensors=d->listSensors(SOAPY_SDR_RX,0);
     CHECK(sensors.size()==2 && sensors[0]=="chip_gain_step" && sensors[1]=="chip_gain_value");
-    bool idle_threw=false;
-    try { d->readSensor(SOAPY_SDR_RX,0,"chip_gain_step"); } catch(const std::exception &) { idle_threw=true; }
-    CHECK(idle_threw);
+    // Idle: the chip's fields mean nothing in standby, so the sensors give the
+    // manual step and 0 rather than throwing (SoapySDRUtil --probe reads them).
+    int idle_step=std::stoi(d->readSensor(SOAPY_SDR_RX,0,"chip_gain_step"));
+    CHECK(idle_step>=0 && idle_step<=13);
+    CHECK(d->readSensor(SOAPY_SDR_RX,0,"chip_gain_value")=="0");
     CHECK(d->getSensorInfo(SOAPY_SDR_RX,0,"chip_gain_step").range.maximum()==13);
     CHECK(d->listSensors(SOAPY_SDR_TX,0).empty());
     CHECK(d->hasHardwareTime(""));
