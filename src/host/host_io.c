@@ -14,6 +14,7 @@
 #include <sys/ioctl.h>
 #include <sched.h>
 #include <sys/socket.h>
+#include <sys/time.h>
 #include <termios.h>
 #include <time.h>
 #include <unistd.h>
@@ -189,6 +190,28 @@ int lrh_poll_read(lrh_fd fd, unsigned timeout_ms)
     int r;
     do r=poll(&q,1,timeout_ms==LRH_FOREVER?-1:(int)timeout_ms); while(r<0 && errno==EINTR);
     return r<0?-1:r?1:0;
+}
+void lrh_socket_stall_timeout(lrh_fd fd)
+{
+    struct timeval tv={2,0};
+    setsockopt(fd,SOL_SOCKET,SO_SNDTIMEO,&tv,sizeof(tv));
+    /* Find a peer that vanished while no data flows. */
+    int one=1; setsockopt(fd,SOL_SOCKET,SO_KEEPALIVE,&one,sizeof(one));
+#ifdef TCP_KEEPIDLE
+    int idle=5; setsockopt(fd,IPPROTO_TCP,TCP_KEEPIDLE,&idle,sizeof(idle));
+#elif defined(TCP_KEEPALIVE)
+    int idle=5; setsockopt(fd,IPPROTO_TCP,TCP_KEEPALIVE,&idle,sizeof(idle));
+#endif
+#ifdef TCP_KEEPINTVL
+    int intvl=2; setsockopt(fd,IPPROTO_TCP,TCP_KEEPINTVL,&intvl,sizeof(intvl));
+#endif
+#ifdef TCP_KEEPCNT
+    int cnt=3; setsockopt(fd,IPPROTO_TCP,TCP_KEEPCNT,&cnt,sizeof(cnt));
+#endif
+}
+void lrh_socket_receive_buffer(lrh_fd fd, int bytes)
+{
+    setsockopt(fd,SOL_SOCKET,SO_RCVBUF,&bytes,sizeof(bytes));
 }
 lrh_fd lrh_tcp_accept(lrh_fd ls, unsigned timeout_ms, char *peer, size_t peer_size)
 {

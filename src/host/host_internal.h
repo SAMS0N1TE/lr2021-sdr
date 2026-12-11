@@ -67,6 +67,10 @@ lrh_fd lrh_tcp_accept(lrh_fd listener, unsigned timeout_ms, char *peer, size_t p
  * LRH_FOREVER waits indefinitely, here and in lrh_tcp_accept. */
 #define LRH_FOREVER 0xFFFFFFFFu
 int lrh_poll_read(lrh_fd, unsigned timeout_ms);
+/* Client socket: fail a send that cannot progress for 2 s. */
+void lrh_socket_stall_timeout(lrh_fd);
+/* Client socket: cap the receive buffer, so a test can stall a reader. */
+void lrh_socket_receive_buffer(lrh_fd, int bytes);
 
 /* Bridge server over a file descriptor with reader, worker and sender threads.
  * Owns nothing it is given; lrh_server_wait returns when the peer disconnects
@@ -76,6 +80,8 @@ lrh_server *lrh_server_start(lrh_fd fd, const lr2021_bridge_radio *, size_t tx_c
 void lrh_server_wait(lrh_server *);
 void lrh_server_free(lrh_server *);
 int lrh_server_tune(lrh_server *, unsigned max_read, unsigned check_bytes);
+/* Test seam: clock for the next in-process simulator, set before it starts. */
+void lr2021_host_sim_clock_hint(uint64_t (*)(void *), void (*)(void *, unsigned));
 
 /* Linux spidev + libgpiod bus; NULL context on other systems. */
 void *lrh_spidev_open(lr2021_iq_bus *, const lr2021_host_args *, char *err, size_t n);

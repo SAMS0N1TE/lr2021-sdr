@@ -187,6 +187,10 @@ static int stream(const lr2021_iq_hal *h, unsigned duration,
     r->start_us=start;
     if(session)session->start_us=start;
     while(!e && !r->stopped_by_sink && (!duration || h->now_us(c)-start<(uint64_t)duration*1000)) {
+        if(session && session->stop_requested && session->stop_requested(session->stop_context)) {
+            r->stopped_by_sink=true;
+            break;
+        }
         uint64_t poll_time=h->now_us(c), gap=poll_time-previous_poll;
         if(gap>r->max_service_gap_us)r->max_service_gap_us=gap;
         previous_poll=poll_time;

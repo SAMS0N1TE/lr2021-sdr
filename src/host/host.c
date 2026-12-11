@@ -227,6 +227,12 @@ static int sim_configure(void *c, const lr2021_iq_rx *rx, uint16_t *errors)
 }
 static uint64_t sim_clock(void *c) { (void)c; return lrh_now_us(); }
 static void sim_sleep(void *c, unsigned us) { (void)c; lrh_sleep_us(us); }
+static uint64_t (*sim_clock_hint)(void *);
+static void (*sim_sleep_hint)(void *, unsigned);
+/* Test seam: install clocks for the next in-process simulator before its
+ * threads start. */
+void lr2021_host_sim_clock_hint(uint64_t (*clock)(void *), void (*sleep)(void *, unsigned))
+{ sim_clock_hint=clock; sim_sleep_hint=sleep; }
 static int start_local(lr2021_host *h, const lr2021_host_args *a, char *err, size_t n)
 {
     lr2021_iq_bus bus;
@@ -234,7 +240,10 @@ static int start_local(lr2021_host *h, const lr2021_host_args *a, char *err, siz
     if(h->backend==LR2021_HOST_SIM) {
         if(!(h->sim=calloc(1,sizeof(*h->sim))))return -1;
         lr2021_sim_init(h->sim);
-        h->sim->clock=sim_clock; h->sim->sleep=sim_sleep; h->sim->stall_tolerant=true;
+        h->sim->clock=sim_clock_hint?sim_clock_hint:sim_clock;
+        h->sim->sleep=sim_sleep_hint?sim_sleep_hint:sim_sleep;
+        h->sim->clock_context=sim_clock_hint?h->sim:NULL;
+        h->sim->stall_tolerant=true;
         h->sim->pattern=a->sim_pattern<0?LR2021_SIM_COUNTER:a->sim_pattern;
         h->sim->tone_hz=a->sim_tone_hz?a->sim_tone_hz:154810000u;
         bus=lr2021_sim_bus(h->sim);

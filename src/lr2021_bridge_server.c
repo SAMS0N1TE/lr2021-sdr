@@ -155,6 +155,11 @@ static bool load_gain(lr2021_bridge_server *s, lr2021_bridge_gain *g)
     }
     return false;
 }
+static bool stop_requested(void *ctx)
+{
+    lr2021_bridge_server *s=ctx;
+    return atomic_load(&s->stop);
+}
 typedef struct { lr2021_bridge_server *s; lr2021_iq_session *session; } stream_ctx;
 static bool session_sink(void *ctx, const uint8_t *data, size_t n, uint64_t first)
 {
@@ -184,7 +189,8 @@ static void rx_start(lr2021_bridge_server *s, uint16_t seq, const uint8_t *p, si
     uint8_t *stage=s->ext_buf?s->ext_buf:s->stream_buf;
     size_t stage_size=s->ext_buf?s->ext_size:sizeof(s->stream_buf);
     lr2021_iq_session session={ms,cap,gain,s,0,s->max_read,s->check_bytes,
-        (s->max_read||s->check_bytes)?stage:NULL,stage_size,s->level_every,s->gain_every,chip_gain};
+        (s->max_read||s->check_bytes)?stage:NULL,stage_size,s->level_every,s->gain_every,chip_gain,
+        stop_requested,s};
     stream_ctx c={s,&session};
     lr2021_iq_result r;
     int e=lr2021_iq_stream_session(s->radio.hal,&session,session_sink,&c,&r);
@@ -199,7 +205,7 @@ static void rx_start(lr2021_bridge_server *s, uint16_t seq, const uint8_t *p, si
     size_t len=lr2021_bridge_pack_rx_end(buf,&end);
     slot_wait_put(s,LR2021_BRIDGE_RX_END,s->seq_rx_end++,buf,len);
 }
-static void tx_commit(lr2021_bridge_server *s, uint16_t seq)
+static bool tx_commit(lr2021_bridge_server *s, uint16_t seq)
 {
     int st=0;
     if(atomic_load(&s->tx_state)!=1 || s->tx_next!=s->tx.bytes)st=LR2021_BRIDGE_ESTATE;
@@ -210,7 +216,9 @@ static void tx_commit(lr2021_bridge_server *s, uint16_t seq)
     if(!st && lr2021_iq_tx_check(&t))st=LR2021_BRIDGE_ERANGE;
     if(st) {
         atomic_store(&s->tx_state,0);
-        WORKER_REPLY(LR2021_BRIDGE_TX_COMMIT,seq,st,NULL,0); return;
+        /* The host may send the next TX_COMMIT as soon as it reads this reply. */
+        atomic_store_explicit(&s->busy,false,memory_order_release);
+        WORKER_REPLY(LR2021_BRIDGE_TX_COMMIT,seq,st,NULL,0); return true;
     }
     atomic_store(&s->tx_state,2);
     WORKER_REPLY(LR2021_BRIDGE_TX_COMMIT,seq,0,NULL,0);
@@ -223,7 +231,10 @@ static void tx_commit(lr2021_bridge_server *s, uint16_t seq)
         r.started_us,r.elapsed_us,r.max_service_gap_us,r.untested};
     uint8_t buf[64];
     size_t len=lr2021_bridge_pack_tx_end(buf,&end);
+    /* The TX is done; hand off before the host can send the next request. */
+    atomic_store_explicit(&s->busy,false,memory_order_release);
     slot_wait_put(s,LR2021_BRIDGE_TX_END,s->seq_tx_end++,buf,len);
+    return true;
 }
 static void configure(lr2021_bridge_server *s, uint8_t type, uint16_t seq, const lr2021_iq_rx *rx)
 {
@@ -234,25 +245,34 @@ static void configure(lr2021_bridge_server *s, uint8_t type, uint16_t seq, const
     ack.rate_hz=lr2021_iq_rx_rate(&s->radio.rx);
     uint8_t p[16];
     lr2021_bridge_pack_rx_ack(p,&ack);
+    /* A host may answer this reply with the next request before the worker
+     * reaches its final busy clear; publish the handoff first. */
+    atomic_store_explicit(&s->busy,false,memory_order_release);
     send_frame(s,s->worker_frame,sizeof(s->worker_frame),(uint8_t)(type|LR2021_BRIDGE_RESPONSE),seq,p,10);
 }
 void lr2021_bridge_server_work(lr2021_bridge_server *s)
 {
     if(!atomic_load_explicit(&s->busy,memory_order_acquire))return;
     const uint8_t *p=s->req; size_t n=s->req_length; uint16_t seq=s->req_seq;
-    switch(s->req_type) {
+    const uint8_t type=s->req_type;
+    bool released=false;
+    switch(type) {
     case LR2021_BRIDGE_SET_RX: {
         lr2021_bridge_rx m;
-        if(lr2021_bridge_unpack_rx(p,n,&m)){ WORKER_REPLY(s->req_type,seq,LR2021_BRIDGE_ELENGTH,NULL,0); break; }
+        if(lr2021_bridge_unpack_rx(p,n,&m)) {
+            atomic_store_explicit(&s->busy,false,memory_order_release);
+            WORKER_REPLY(type,seq,LR2021_BRIDGE_ELENGTH,NULL,0);
+            released=true; break;
+        }
         lr2021_iq_rx rx={m.frequency_hz,m.bandwidth_hz,m.gain_step,m.boost,m.path,m.route,m.input_code,m.rate_hz};
-        configure(s,s->req_type,seq,&rx);
-        break;
+        configure(s,type,seq,&rx);
+        released=true; break;
     }
     case LR2021_BRIDGE_SET_GAIN: {
         lr2021_iq_rx rx=s->radio.rx;
         rx.gain_step=p[0]; rx.boost=p[1];
-        configure(s,s->req_type,seq,&rx);
-        break;
+        configure(s,type,seq,&rx);
+        released=true; break;
     }
     case LR2021_BRIDGE_RX_START: rx_start(s,seq,p,n); break;
     case LR2021_BRIDGE_GET_GAIN: {
@@ -263,14 +283,18 @@ void lr2021_bridge_server_work(lr2021_bridge_server *s)
         m.step=g.step; m.manual=g.manual; m.gain_value=g.gain_value; m.rssi_raw=g.rssi_raw;
         m.device_time=h->now_us(h->context);
         uint8_t q[24];
-        send_frame(s,s->worker_frame,sizeof(s->worker_frame),(uint8_t)(s->req_type|LR2021_BRIDGE_RESPONSE),
+        atomic_store_explicit(&s->busy,false,memory_order_release);
+        send_frame(s,s->worker_frame,sizeof(s->worker_frame),(uint8_t)(type|LR2021_BRIDGE_RESPONSE),
             seq,q,lr2021_bridge_pack_gain(q,&m));
-        break;
+        released=true; break;
     }
-    case LR2021_BRIDGE_TX_COMMIT: tx_commit(s,seq); break;
-    default: WORKER_REPLY(s->req_type,seq,LR2021_BRIDGE_EUNKNOWN,NULL,0); break;
+    case LR2021_BRIDGE_TX_COMMIT: released=tx_commit(s,seq); break;
+    default:
+        atomic_store_explicit(&s->busy,false,memory_order_release);
+        WORKER_REPLY(type,seq,LR2021_BRIDGE_EUNKNOWN,NULL,0);
+        released=true; break;
     }
-    atomic_store_explicit(&s->busy,false,memory_order_release);
+    if(!released)atomic_store_explicit(&s->busy,false,memory_order_release);
 }
 static void post(lr2021_bridge_server *s, const lr2021_bridge_frame *f)
 {
