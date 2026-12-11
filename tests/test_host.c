@@ -28,22 +28,24 @@ static volatile bool pump;
 static uint64_t last_starts;
 static uint64_t clock_us(void *c)
 {
-    (void)c;
-    uint64_t produced=*(volatile uint64_t *)&srv.sim.rx_pairs;
-    unsigned starts=*(volatile unsigned *)&srv.sim.rx_starts;
+    lr2021_sim *s=c;
+    uint64_t produced=*(volatile uint64_t *)&s->rx_pairs;
+    unsigned starts=*(volatile unsigned *)&s->rx_starts;
     if(starts!=last_starts){ last_starts=starts; paced_pairs=produced; }
     uint64_t paced=*(volatile uint64_t *)&paced_pairs;
-    if(!pump && *(volatile uint8_t *)&srv.sim.mode==SIM_RX && produced>paced+CLOCK_LEAD)
+    if(!pump && *(volatile uint8_t *)&s->mode==SIM_RX && produced>paced+CLOCK_LEAD)
         lrh_sleep_us(100);
     else virtual_us++;
     return virtual_us;
 }
 static void sleep_cb(void *c, unsigned us)
 {
-    (void)c;
-    if(*(volatile uint8_t *)&srv.sim.mode==SIM_RX) lrh_sleep_us(us);
+    lr2021_sim *s=c;
+    if(*(volatile uint8_t *)&s->mode==SIM_RX) lrh_sleep_us(us);
     else virtual_us+=us;
 }
+/* New simulator: forget the previous one's start count so the pace resets. */
+static void reset_pace(void) { last_starts=~0ull; paced_pairs=0; }
 /* Let the paced simulator run while RX_STOP waits for its RX_END. */
 static int stop_rx(lr2021_host *h, lr2021_bridge_rx_end *end)
 {
@@ -58,8 +60,8 @@ static void *serve(void *c)
 {
     served *s=c;
     lr2021_sim_init(&s->sim);
-    s->sim.clock=clock_us; s->sim.sleep=sleep_cb; s->sim.pattern=LR2021_SIM_COUNTER;
-    s->sim.stall_tolerant=true;
+    s->sim.clock=clock_us; s->sim.clock_context=&s->sim; s->sim.sleep=sleep_cb;
+    s->sim.pattern=LR2021_SIM_COUNTER; s->sim.stall_tolerant=true;
     lr2021_iq_bus bus=lr2021_sim_bus(&s->sim);
     const lr2021_iq_rx rx={154785000,31250,13,0,2,0,0,0};
     if(lr2021_iq_dev_open(&s->dev,&bus,NULL,&rx))return NULL;
@@ -171,9 +173,13 @@ int main(void)
     CHECK(!lr2021_host_args_set(&a,"tcxo","3.3") && !lr2021_host_args_set(&a,"rfsw","") && !lrh_parse_board(&a,&b) && b.tcxo_voltage==7);
     CHECK(!b.freq_ppb && lr2021_host_args_set(&a,"ppm","150")==-1 && !lr2021_host_args_set(&a,"ppm","-37.2"));
     CHECK(!lrh_parse_board(&a,&b) && b.freq_ppb==-37200 && !lr2021_host_args_set(&a,"ppm","0"));
+    lr2021_host_sim_clock_hint(clock_us,sleep_cb);
     lr2021_host *h=lr2021_host_open(&a,err,sizeof(err));
     if(!h)fprintf(stderr,"%s\n",err);
     CHECK(h && lr2021_host_backend(h)==LR2021_HOST_SIM);
+    /* The in-process simulator runs in the bridge thread; pace it the same
+     * way as the TCP/pty one, from the test after open. */
+    reset_pace();
     fprintf(stderr,"in-process simulator\n");
     CHECK(!exercise(h,2000,true));
     lr2021_host_close(h);
@@ -181,6 +187,7 @@ int main(void)
     /* CS12 over the in-process link. */
     CHECK(!lr2021_host_args_set(&a,"format","cs12"));
     CHECK((h=lr2021_host_open(&a,err,sizeof(err))));
+    reset_pace();
     CHECK(!lr2021_host_rx_start(h,0));
     uint64_t pairs=0; unsigned gaps=0, disc=0;
     CHECK(!stream(h,300,&pairs,&gaps,&disc,false) && pairs>10000);
@@ -193,6 +200,7 @@ int main(void)
     lrh_fd ls=lrh_tcp_listen("127.0.0.1",0,err,sizeof(err));
     CHECK(ls!=LRH_NO_FD);
     srv.fd=ls;
+    reset_pace();
     CHECK(!lrh_thread_start(&th,accept_serve,&srv));
     lr2021_host_args_init(&a);
     snprintf(a.host,sizeof(a.host),"127.0.0.1"); a.port=lrh_tcp_port(ls);
@@ -215,6 +223,7 @@ int main(void)
     lr2021_host_args_init(&a);
     snprintf(a.serial,sizeof(a.serial),"%s",ptsname(master)); a.boot_ms=0;
     srv.fd=master;
+    reset_pace();
     CHECK(!lrh_thread_start(&th,serve_fd,&srv));
     if(!(h=lr2021_host_open(&a,err,sizeof(err))))fprintf(stderr,"%s\n",err);
     CHECK(h && lr2021_host_backend(h)==LR2021_HOST_SERIAL);
