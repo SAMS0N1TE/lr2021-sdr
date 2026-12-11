@@ -205,7 +205,7 @@ static void rx_start(lr2021_bridge_server *s, uint16_t seq, const uint8_t *p, si
     size_t len=lr2021_bridge_pack_rx_end(buf,&end);
     slot_wait_put(s,LR2021_BRIDGE_RX_END,s->seq_rx_end++,buf,len);
 }
-static void tx_commit(lr2021_bridge_server *s, uint16_t seq)
+static bool tx_commit(lr2021_bridge_server *s, uint16_t seq)
 {
     int st=0;
     if(atomic_load(&s->tx_state)!=1 || s->tx_next!=s->tx.bytes)st=LR2021_BRIDGE_ESTATE;
@@ -216,7 +216,9 @@ static void tx_commit(lr2021_bridge_server *s, uint16_t seq)
     if(!st && lr2021_iq_tx_check(&t))st=LR2021_BRIDGE_ERANGE;
     if(st) {
         atomic_store(&s->tx_state,0);
-        WORKER_REPLY(LR2021_BRIDGE_TX_COMMIT,seq,st,NULL,0); return;
+        /* The host may send the next TX_COMMIT as soon as it reads this reply. */
+        atomic_store_explicit(&s->busy,false,memory_order_release);
+        WORKER_REPLY(LR2021_BRIDGE_TX_COMMIT,seq,st,NULL,0); return true;
     }
     atomic_store(&s->tx_state,2);
     WORKER_REPLY(LR2021_BRIDGE_TX_COMMIT,seq,0,NULL,0);
@@ -229,7 +231,10 @@ static void tx_commit(lr2021_bridge_server *s, uint16_t seq)
         r.started_us,r.elapsed_us,r.max_service_gap_us,r.untested};
     uint8_t buf[64];
     size_t len=lr2021_bridge_pack_tx_end(buf,&end);
+    /* The TX is done; hand off before the host can send the next request. */
+    atomic_store_explicit(&s->busy,false,memory_order_release);
     slot_wait_put(s,LR2021_BRIDGE_TX_END,s->seq_tx_end++,buf,len);
+    return true;
 }
 static void configure(lr2021_bridge_server *s, uint8_t type, uint16_t seq, const lr2021_iq_rx *rx)
 {
@@ -283,7 +288,7 @@ void lr2021_bridge_server_work(lr2021_bridge_server *s)
             seq,q,lr2021_bridge_pack_gain(q,&m));
         released=true; break;
     }
-    case LR2021_BRIDGE_TX_COMMIT: tx_commit(s,seq); break;
+    case LR2021_BRIDGE_TX_COMMIT: released=tx_commit(s,seq); break;
     default:
         atomic_store_explicit(&s->busy,false,memory_order_release);
         WORKER_REPLY(type,seq,LR2021_BRIDGE_EUNKNOWN,NULL,0);
