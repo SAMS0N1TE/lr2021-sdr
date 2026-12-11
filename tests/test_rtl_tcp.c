@@ -33,7 +33,7 @@ static volatile bool bridge_stop;
 #define CLOCK_TRICKLE_GAP_US 20000u
 static volatile uint64_t virtual_us, delivered_pairs, paced_pairs;
 static uint64_t last_starts, last_trickle_us;
-static volatile bool pump_clock;
+static volatile bool pump_clock, pump_full;
 static bool count_stream;
 static uint64_t sim_us(void) { return *(volatile uint64_t *)&virtual_us; }
 static uint64_t clock_us(void *c)
@@ -44,7 +44,7 @@ static uint64_t clock_us(void *c)
     if(starts!=last_starts) { last_starts=starts; paced_pairs=produced; }
     uint64_t paced=*(volatile uint64_t *)&paced_pairs;
     uint64_t cap=pump_clock?CLOCK_PUMP_CAP:CLOCK_LEAD;
-    if(*(volatile uint8_t *)&bridge.sim.mode==SIM_RX && produced>paced+cap) {
+    if(!pump_full && *(volatile uint8_t *)&bridge.sim.mode==SIM_RX && produced>paced+cap) {
         uint64_t now=lrh_now_us();
         if(pump_clock && now-last_trickle_us>=CLOCK_TRICKLE_GAP_US) {
             last_trickle_us=now; virtual_us+=CLOCK_TRICKLE_US;
@@ -56,7 +56,7 @@ static void sleep_cb(void *c, unsigned us)
 {
     (void)c;
     lrh_sleep_us(us);
-    if(*(volatile uint8_t *)&bridge.sim.mode!=SIM_RX) virtual_us+=us;
+    if(pump_full || *(volatile uint8_t *)&bridge.sim.mode!=SIM_RX) virtual_us+=us;
 }
 /* The bridge simulator: one TCP connection at a time, a tone at TONE_HZ.
  * A device loss closes the host connection, so accept the reopen too. */
@@ -242,23 +242,98 @@ int main(void)
     CHECK(port);
     lrh_thread st; CHECK(!lrh_thread_start(&st,run,t));
 
+    /* A client that stops reading but stays open is a hiccup: the same
+     * client's new connection waits until the first is declared dead. */
+    fprintf(stderr,"hiccup reconnect\n");
+    lrh_fd old=lrh_tcp_connect("127.0.0.1",port,2000,err,sizeof(err));
+    CHECK(old!=LRH_NO_FD);
+    lrh_socket_receive_buffer(old,4096);
+    uint8_t hh[12];
+    count_stream=false;
+    CHECK(read_for(old,hh,12,5000)>=12);
+    count_stream=true;
+    static uint8_t some[4096];
+    CHECK(read_for(old,some,sizeof(some),2000)>0);
+    lrh_fd fresh=lrh_tcp_connect("127.0.0.1",port,2000,err,sizeof(err));
+    CHECK(fresh!=LRH_NO_FD);
+    uint64_t hiccup_t0=lrh_now_us();
+    count_stream=false;
+    /* The radio keeps producing while the old client is stopped, so its
+     * send fills and times out. */
+    pump_full=true;
+    int hgot=0;
+    while(hgot<12 && lrh_now_us()<hiccup_t0+15000000u) {
+        long r=read_for(fresh,hh+hgot,(size_t)(12-hgot),100);
+        if(r<0)break;
+        hgot+=(int)r;
+    }
+    pump_full=false;
+    *(volatile uint64_t *)&paced_pairs=*(volatile uint64_t *)&bridge.sim.rx_pairs;
+    CHECK(hgot>=12);
+    CHECK(lrh_now_us()-hiccup_t0<15000000u);
+    count_stream=true;
+    static uint8_t more[4096];
+    CHECK(read_for(fresh,more,sizeof(more),5000)>0);
+    lrh_close(fresh);
+    lrh_close(old);
+
+
+    /* A radio pause over 2 s with no new connection must not drop a reader. */
+    fprintf(stderr,"radio pause\n");
+    lrh_fd paused=lrh_tcp_connect("127.0.0.1",port,2000,err,sizeof(err));
+    CHECK(paused!=LRH_NO_FD);
+    uint8_t ph[12];
+    count_stream=false;
+    CHECK(read_for(paused,ph,12,5000)>=12);
+    count_stream=true;
+    static uint8_t pdata[4096];
+    CHECK(read_for(paused,pdata,sizeof(pdata),2000)>0);
+    *(volatile uint64_t *)&bridge.sim.overflow_after=*(volatile uint64_t *)&bridge.sim.rx_pairs+20000u;
+    lrh_sleep_us(2500000);
+    *(volatile uint64_t *)&bridge.sim.overflow_after=0;
+    CHECK(read_for(paused,pdata,sizeof(pdata),5000)>0);
+    lrh_close(paused);
+
+
+    /* A live reader with a waiting connection must survive a radio pause
+     * longer than 2 s: no data to send is not a stall. */
+    fprintf(stderr,"waiting during a radio pause\n");
+    lrh_fd held=lrh_tcp_connect("127.0.0.1",port,2000,err,sizeof(err));
+    CHECK(held!=LRH_NO_FD);
+    uint8_t hh2[12];
+    count_stream=false;
+    CHECK(read_for(held,hh2,12,5000)>=12);
+    count_stream=true;
+    static uint8_t hsink[8192];
+    CHECK(read_for(held,hsink,sizeof(hsink),2000)>0);
+    /* Pause the radio for >2 s while a connection waits. */
+    *(volatile uint64_t *)&bridge.sim.overflow_after=*(volatile uint64_t *)&bridge.sim.rx_pairs+20000u;
+    lrh_fd waiting=lrh_tcp_connect("127.0.0.1",port,2000,err,sizeof(err));
+    CHECK(waiting!=LRH_NO_FD);
+    lrh_sleep_us(2500000);
+    *(volatile uint64_t *)&bridge.sim.overflow_after=0;
+    /* The served client must still be connected and stream again. */
+    CHECK(read_for(held,hsink,sizeof(hsink),5000)>0);
+    /* The waiting connection is not served while the old client lives. */
+    count_stream=false;
+    uint8_t wh[12];
+    CHECK(read_for(waiting,wh,12,500)<12);
+    count_stream=true;
+    /* Once the served client closes, the waiting one gets the header. */
+    lrh_close(held);
+    count_stream=false;
+    CHECK(read_for(waiting,wh,12,5000)>=12);
+    count_stream=true;
+    CHECK(read_for(waiting,hsink,sizeof(hsink),5000)>0);
+    lrh_close(waiting);
+
     for(int round=0;round<2;round++) {
-        lrh_fd fd=LRH_NO_FD;
+        lrh_fd fd=lrh_tcp_connect("127.0.0.1",port,2000,err,sizeof(err));
+        CHECK(fd!=LRH_NO_FD);
         uint8_t h[12];
-        long got=0;
-        /* The server serves one client; a reconnect just after a close can be
-         * refused before it notices the close. A fresh connection is the fix. */
-        for(int attempt=0;attempt<20 && got<12;attempt++) {
-            fd=lrh_tcp_connect("127.0.0.1",port,2000,err,sizeof(err));
-            if(fd==LRH_NO_FD){ lrh_sleep_us(50000); continue; }
-            count_stream=false;
-            got=read_for(fd,h,12,1000);
-            count_stream=true;
-            if(got>=12)break;
-            lrh_close(fd); fd=LRH_NO_FD;
-            lrh_sleep_us(50000);
-        }
-        CHECK(fd!=LRH_NO_FD && got>=12);
+        count_stream=false;
+        CHECK(read_for(fd,h,12,1000)>=12);
+        count_stream=true;
         wait_fd=fd;
         CHECK(!memcmp(h,"RTL0",4) && !memcmp(h+4,"\0\0\0\5\0\0\0\35",8)); /* R820T, 29 gains */
         if(round==1) {
@@ -266,11 +341,21 @@ int main(void)
             fprintf(stderr,"reconnect\n");
             CHECK(wait_sim(TONE_HZ-10000,0,0,3));
             CHECK(!stream_check(fd,100,160,10000));
-            /* A second client is refused while this one is served. */
+            /* A new client waits for the served one to close. */
+            fprintf(stderr,"new client waits\n");
             lrh_fd other=lrh_tcp_connect("127.0.0.1",port,2000,err,sizeof(err));
             CHECK(other!=LRH_NO_FD);
-            uint8_t x; CHECK(lrh_poll_read(other,3000)==1 && lrh_read(other,&x,1)<=0);
-            lrh_close(other);
+            static uint8_t waitbuf[4096];
+            count_stream=false;
+            CHECK(read_for(fd,waitbuf,sizeof(waitbuf),500)>0);
+            CHECK(read_for(other,h,12,1000)<12);
+            count_stream=true;
+            lrh_close(fd);
+            count_stream=false;
+            CHECK(read_for(other,h,12,5000)>=12);
+            count_stream=true;
+            wait_fd=other;
+            fd=other;
             CHECK(!stream_check(fd,100,160,10000));
             /* The radio session fails (FIFO overflow) until the fault is
              * cleared: the server restarts the stream and reports it. */
@@ -320,6 +405,8 @@ int main(void)
         pump_clock=true; wait_fd=LRH_NO_FD;
         lrh_close(fd);
     }
+
+
     lr2021_tcp_stop(t);
     lrh_thread_join(st);
     lr2021_tcp_close(t);
@@ -334,7 +421,7 @@ int main(void)
     fputs(log,stderr);
     CHECK(strstr(log,"set the client to 250000") && strstr(log,"R820T index 15, LR2021 level 11"));
     CHECK(strstr(log,"50000000 Hz at 250000 samples/s rejected by the device"));
-    CHECK(strstr(log,"refused: serving") && strstr(log,"stream ended by the device (reason 1"));
+    CHECK(strstr(log," waiting for ") && strstr(log,"stream ended by the device (reason 1"));
     CHECK(strstr(log,"stream restarts (length unknown)"));
     char *last=log, *p;
     while((p=strstr(last+1,"gone after")))last=p;
