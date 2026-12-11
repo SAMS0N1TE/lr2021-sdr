@@ -20,8 +20,9 @@
 
 static int configure(void *c, const lr2021_iq_rx *rx, uint16_t *errors)
 { lr2021_iq_dev *d=c; int e=lr2021_iq_dev_configure(d,rx); *errors=d->errors; return e; }
-typedef struct { lrh_fd fd; lr2021_sim sim; lr2021_iq_dev dev; } served;
+typedef struct { lrh_fd listen, fd; lr2021_sim sim; lr2021_iq_dev dev; } served;
 static served bridge;
+static volatile bool bridge_stop;
 /* The simulator runs on a virtual clock that advances as the client drains.
  * It stays at most CLOCK_LEAD pairs ahead; while a command waits, the pump
  * lets it run to CLOCK_PUMP_CAP so a stop can reach the session. */
@@ -54,28 +55,30 @@ static uint64_t clock_us(void *c)
 static void sleep_cb(void *c, unsigned us)
 {
     (void)c;
-    if(*(volatile uint8_t *)&bridge.sim.mode==SIM_RX) lrh_sleep_us(us);
-    else virtual_us+=us;
+    lrh_sleep_us(us);
+    if(*(volatile uint8_t *)&bridge.sim.mode!=SIM_RX) virtual_us+=us;
 }
-/* The bridge simulator: one TCP connection, a tone at TONE_HZ. */
+/* The bridge simulator: one TCP connection at a time, a tone at TONE_HZ.
+ * A device loss closes the host connection, so accept the reopen too. */
 static void *serve(void *c)
 {
     served *s=c;
-    lrh_fd ls=s->fd;
-    s->fd=lrh_tcp_accept(ls,10000,NULL,0); lrh_close(ls);
-    if(s->fd==LRH_NO_FD)return NULL;
-    lr2021_sim_init(&s->sim);
-    s->sim.clock=clock_us; s->sim.sleep=sleep_cb; s->sim.pattern=LR2021_SIM_TONE;
-    s->sim.tone_hz=TONE_HZ; s->sim.stall_tolerant=true;
-    lr2021_iq_bus bus=lr2021_sim_bus(&s->sim);
-    const lr2021_iq_rx rx={154785000,31250,13,0,2,0,0,0};
-    if(!lr2021_iq_dev_open(&s->dev,&bus,NULL,&rx)) {
-        lr2021_bridge_radio radio={&s->dev,&s->dev.hal,NULL,configure,rx,1,24,
-            LR2021_BRIDGE_CAP_RX|LR2021_BRIDGE_CAP_LIVE_GAIN|LR2021_BRIDGE_CAP_RATE_250K,"t","rtl-tcp-test"};
-        lrh_server *srv=lrh_server_start(s->fd,&radio,0);
-        if(srv){ lrh_server_wait(srv); lrh_server_free(srv); }
+    while(!bridge_stop) {
+        s->fd=lrh_tcp_accept(s->listen,100,NULL,0);
+        if(s->fd==LRH_NO_FD)continue;
+        lr2021_sim_init(&s->sim);
+        s->sim.clock=clock_us; s->sim.sleep=sleep_cb; s->sim.pattern=LR2021_SIM_TONE;
+        s->sim.tone_hz=TONE_HZ; s->sim.stall_tolerant=true;
+        lr2021_iq_bus bus=lr2021_sim_bus(&s->sim);
+        const lr2021_iq_rx rx={154785000,31250,13,0,2,0,0,0};
+        if(!lr2021_iq_dev_open(&s->dev,&bus,NULL,&rx)) {
+            lr2021_bridge_radio radio={&s->dev,&s->dev.hal,NULL,configure,rx,1,24,
+                LR2021_BRIDGE_CAP_RX|LR2021_BRIDGE_CAP_LIVE_GAIN|LR2021_BRIDGE_CAP_RATE_250K,"t","rtl-tcp-test"};
+            lrh_server *srv=lrh_server_start(s->fd,&radio,0);
+            if(srv){ lrh_server_wait(srv); lrh_server_free(srv); }
+        }
+        lrh_close(s->fd);
     }
-    lrh_close(s->fd);
     return NULL;
 }
 static void *run(void *c) { lr2021_tcp_serve(c); return NULL; }
@@ -224,7 +227,7 @@ int main(void)
     lrh_fd ls=lrh_tcp_listen("127.0.0.1",0,err,sizeof(err));
     CHECK(ls!=LRH_NO_FD);
     unsigned bridge_port=lrh_tcp_port(ls);
-    bridge.fd=ls;
+    bridge.listen=ls;
     lrh_thread bt; CHECK(!lrh_thread_start(&bt,serve,&bridge));
 
     lr2021_tcp_config cfg;
@@ -240,12 +243,22 @@ int main(void)
     lrh_thread st; CHECK(!lrh_thread_start(&st,run,t));
 
     for(int round=0;round<2;round++) {
-        lrh_fd fd=lrh_tcp_connect("127.0.0.1",port,2000,err,sizeof(err));
-        CHECK(fd!=LRH_NO_FD);
+        lrh_fd fd=LRH_NO_FD;
         uint8_t h[12];
-        count_stream=false;
-        CHECK(read_for(fd,h,12,1000)>=12);
-        count_stream=true;
+        long got=0;
+        /* The server serves one client; a reconnect just after a close can be
+         * refused before it notices the close. A fresh connection is the fix. */
+        for(int attempt=0;attempt<20 && got<12;attempt++) {
+            fd=lrh_tcp_connect("127.0.0.1",port,2000,err,sizeof(err));
+            if(fd==LRH_NO_FD){ lrh_sleep_us(50000); continue; }
+            count_stream=false;
+            got=read_for(fd,h,12,1000);
+            count_stream=true;
+            if(got>=12)break;
+            lrh_close(fd); fd=LRH_NO_FD;
+            lrh_sleep_us(50000);
+        }
+        CHECK(fd!=LRH_NO_FD && got>=12);
         wait_fd=fd;
         CHECK(!memcmp(h,"RTL0",4) && !memcmp(h+4,"\0\0\0\5\0\0\0\35",8)); /* R820T, 29 gains */
         if(round==1) {
@@ -310,7 +323,9 @@ int main(void)
     lr2021_tcp_stop(t);
     lrh_thread_join(st);
     lr2021_tcp_close(t);
+    bridge_stop=true;
     lrh_thread_join(bt);
+    lrh_close(bridge.listen);
     /* What the server told its user. */
     static char log[65536];
     rewind(cfg.log);
