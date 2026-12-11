@@ -33,9 +33,9 @@ static uint64_t clock_us(void *c)
     unsigned starts=*(volatile unsigned *)&srv.sim.rx_starts;
     if(starts!=last_starts){ last_starts=starts; paced_pairs=produced; }
     uint64_t paced=*(volatile uint64_t *)&paced_pairs;
-    if(pump || (*(volatile uint8_t *)&srv.sim.mode==SIM_RX && produced<=paced+CLOCK_LEAD))
-        virtual_us++;
-    else lrh_sleep_us(100);
+    if(!pump && *(volatile uint8_t *)&srv.sim.mode==SIM_RX && produced>paced+CLOCK_LEAD)
+        lrh_sleep_us(100);
+    else virtual_us++;
     return virtual_us;
 }
 static void sleep_cb(void *c, unsigned us)
