@@ -67,6 +67,10 @@ lrh_fd lrh_tcp_accept(lrh_fd listener, unsigned timeout_ms, char *peer, size_t p
  * LRH_FOREVER waits indefinitely, here and in lrh_tcp_accept. */
 #define LRH_FOREVER 0xFFFFFFFFu
 int lrh_poll_read(lrh_fd, unsigned timeout_ms);
+/* Client socket: fail a send that cannot progress for 2 s. */
+void lrh_socket_stall_timeout(lrh_fd);
+/* Client socket: cap the receive buffer, so a test can stall a reader. */
+void lrh_socket_receive_buffer(lrh_fd, int bytes);
 
 /* Bridge server over a file descriptor with reader, worker and sender threads.
  * Owns nothing it is given; lrh_server_wait returns when the peer disconnects

@@ -78,11 +78,14 @@ The CH343 port on the LilyGO board needs `format=cs12` at 4 Mbaud; see the
 [link budget](host-sdr.md#link-budget). rtl_tcp has no authentication: listen
 on `0.0.0.0` only on a network you trust.
 
-One client is served at a time; a second connection is accepted and closed
-straight away, with a log line. When a client disconnects the stream stops,
-and the next client is served without restarting the program. Settings
-persist from one client to the next. If the device link fails, the server
-logs it and reopens the device for the next client. Ctrl+C stops it.
+One client is served at a time; a new connection waits until the served
+client closes or is declared dead (a read or write error, the 2 s send
+timeout, or 2 s with no write or command progress while a connection waits),
+so a reconnect after a hiccup is served but a second app cannot take the
+stream from a live client. When a client disconnects the stream stops, and
+the next client is served without restarting the program. Settings persist
+from one client to the next. If the device link fails, the server logs it and
+reopens the device for the next client. Ctrl+C stops it.
 
 ## Clients
 
