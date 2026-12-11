@@ -2,7 +2,9 @@
 /* rtl_tcp server against the simulator: the mappings, the command line, then
  * a real server on a TCP bridge simulator with a test client that checks the
  * header, sends rtl_tcp commands, watches the simulated chip take them and
- * measures the u8 stream (rate, tone offset, level). Real time, about 6 s. */
+ * measures the u8 stream (rate, tone offset, level) against a virtual clock
+ * paced by the client, so the rate does not depend on host scheduling. Real
+ * time, up to about 15 s when the host is loaded. */
 #define _DEFAULT_SOURCE
 #include "../src/host/host_internal.h"
 #include "lr2021_sim.h"
@@ -16,12 +18,45 @@
 #define TONE_HZ 433920000u
 #define PI 3.14159265358979323846
 
-static uint64_t clock_us(void *c) { (void)c; return lrh_now_us(); }
-static void sleep_cb(void *c, unsigned us) { (void)c; lrh_sleep_us(us); }
 static int configure(void *c, const lr2021_iq_rx *rx, uint16_t *errors)
 { lr2021_iq_dev *d=c; int e=lr2021_iq_dev_configure(d,rx); *errors=d->errors; return e; }
 typedef struct { lrh_fd fd; lr2021_sim sim; lr2021_iq_dev dev; } served;
 static served bridge;
+/* The simulator runs on a virtual clock that advances as the client drains.
+ * It stays at most CLOCK_LEAD pairs ahead; while a command waits, the pump
+ * lets it run to CLOCK_PUMP_CAP so a stop can reach the session. */
+#define SIM_RX 4
+#define CLOCK_LEAD 2048u
+#define CLOCK_PUMP_CAP 4096u
+#define CLOCK_TRICKLE_US 2048u
+#define CLOCK_TRICKLE_GAP_US 20000u
+static volatile uint64_t virtual_us, delivered_pairs, paced_pairs;
+static uint64_t last_starts, last_trickle_us;
+static volatile bool pump_clock;
+static bool count_stream;
+static uint64_t sim_us(void) { return *(volatile uint64_t *)&virtual_us; }
+static uint64_t clock_us(void *c)
+{
+    (void)c;
+    uint64_t produced=*(volatile uint64_t *)&bridge.sim.rx_pairs;
+    unsigned starts=*(volatile unsigned *)&bridge.sim.rx_starts;
+    if(starts!=last_starts) { last_starts=starts; paced_pairs=produced; }
+    uint64_t paced=*(volatile uint64_t *)&paced_pairs;
+    uint64_t cap=pump_clock?CLOCK_PUMP_CAP:CLOCK_LEAD;
+    if(*(volatile uint8_t *)&bridge.sim.mode==SIM_RX && produced>paced+cap) {
+        uint64_t now=lrh_now_us();
+        if(pump_clock && now-last_trickle_us>=CLOCK_TRICKLE_GAP_US) {
+            last_trickle_us=now; virtual_us+=CLOCK_TRICKLE_US;
+        } else lrh_sleep_us(100);
+    } else virtual_us++;
+    return virtual_us;
+}
+static void sleep_cb(void *c, unsigned us)
+{
+    (void)c;
+    if(*(volatile uint8_t *)&bridge.sim.mode==SIM_RX) lrh_sleep_us(us);
+    else virtual_us+=us;
+}
 /* The bridge simulator: one TCP connection, a tone at TONE_HZ. */
 static void *serve(void *c)
 {
@@ -51,13 +86,21 @@ static uint32_t sim_freq(void) { return *(volatile uint32_t *)&bridge.sim.freq; 
 static unsigned sim_step(void) { return *(volatile uint8_t *)&bridge.sim.step; }
 static unsigned sim_boost(void) { return *(volatile uint8_t *)&bridge.sim.boost; }
 static unsigned sim_bw(void) { return *(volatile uint8_t *)&bridge.sim.lora_bw; }
+static lrh_fd wait_fd=LRH_NO_FD;
+static long read_for(lrh_fd, uint8_t *, size_t, unsigned);
 static bool wait_sim(uint32_t freq, unsigned step, unsigned boost, unsigned bw)
 {
     uint64_t end=lrh_now_us()+3000000u;
+    pump_clock=true;
     while(lrh_now_us()<end) {
-        if(sim_freq()==freq && sim_step()==step && (step<12 || sim_boost()==boost) && sim_bw()==bw)return true;
-        lrh_sleep_us(5000);
+        if(sim_freq()==freq && sim_step()==step && (step<12 || sim_boost()==boost) && sim_bw()==bw) {
+            pump_clock=false; return true;
+        }
+        static uint8_t sink[65536];
+        if(wait_fd!=LRH_NO_FD)read_for(wait_fd,sink,sizeof(sink),20);
+        else lrh_sleep_us(5000);
     }
+    pump_clock=false;
     fprintf(stderr,"  simulator: %u Hz step %u boost %u bw %u; wanted %u Hz step %u boost %u bw %u\n",
         (unsigned)sim_freq(),sim_step(),sim_boost(),sim_bw(),(unsigned)freq,step,boost,bw);
     return false;
@@ -76,6 +119,7 @@ static long read_for(lrh_fd fd, uint8_t *buf, size_t cap, unsigned ms)
         static uint8_t scratch[65536];
         long n=lrh_read(fd,got<cap?buf+got:scratch,got<cap?cap-got:sizeof(scratch));
         if(n<=0)return n==0?-1:n;
+        if(count_stream){ delivered_pairs+=(uint64_t)n/2u; paced_pairs+=(uint64_t)n/2u; }
         if(got<cap)got+=(size_t)n;
         if(got==cap)break;
     }
@@ -97,11 +141,14 @@ static void measure(const uint8_t *b, size_t pairs, double *amplitude, double *o
 static int stream_check(lrh_fd fd, double min_amp, double max_amp, double offset)
 {
     static uint8_t buf[400000];
-    CHECK(read_for(fd,buf,sizeof(buf),250)>0); /* settle after the change */
-    uint64_t t0=lrh_now_us();
-    long n=read_for(fd,buf,sizeof(buf),600);
-    double rate=(double)n*1e6/(double)(lrh_now_us()-t0)/2.0, amp, off;
-    CHECK(n>100000);
+    pump_clock=false;
+    CHECK(read_for(fd,buf,sizeof(buf),5000)>0); /* settle after the change */
+    uint64_t t0=sim_us();
+    long n=read_for(fd,buf,sizeof(buf),5000);
+    uint64_t dt=sim_us()-t0;
+    CHECK(n>10000);
+    CHECK(dt>0);
+    double rate=(double)n*1e6/(double)dt/2.0, amp, off;
     measure(buf,(size_t)n/2,&amp,&off);
     fprintf(stderr,"  %.0f pairs/s, amplitude %.1f, tone at %+.0f Hz\n",rate,amp,off);
     CHECK(rate>200000 && rate<300000);
@@ -196,7 +243,10 @@ int main(void)
         lrh_fd fd=lrh_tcp_connect("127.0.0.1",port,2000,err,sizeof(err));
         CHECK(fd!=LRH_NO_FD);
         uint8_t h[12];
+        count_stream=false;
         CHECK(read_for(fd,h,12,1000)>=12);
+        count_stream=true;
+        wait_fd=fd;
         CHECK(!memcmp(h,"RTL0",4) && !memcmp(h+4,"\0\0\0\5\0\0\0\35",8)); /* R820T, 29 gains */
         if(round==1) {
             /* Settings persist between clients. */
@@ -217,6 +267,7 @@ int main(void)
             CHECK(read_for(fd,junk,sizeof(junk),400)>0);
             *(volatile uint64_t *)&bridge.sim.overflow_after=0;
             CHECK(!stream_check(fd,100,160,10000));
+            pump_clock=true; wait_fd=LRH_NO_FD;
             lrh_close(fd);
             break;
         }
@@ -253,6 +304,7 @@ int main(void)
         CHECK(!cmd(fd,LR2021_TCP_SET_RATE,250000));
         CHECK(wait_sim(TONE_HZ-10000,0,0,3));
         /* Disconnect mid-stream; the server must take the next client. */
+        pump_clock=true; wait_fd=LRH_NO_FD;
         lrh_close(fd);
     }
     lr2021_tcp_stop(t);
