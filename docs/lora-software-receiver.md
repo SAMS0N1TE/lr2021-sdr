@@ -25,6 +25,12 @@ phases. For CRC-valid packets, `meshcore_decode` parses MeshCore routes,
 transport codes, path hashes, adverts, ACKs, trace fields and encrypted-message
 metadata; it does not verify signatures or decrypt.
 
+The bundled SF7 recordings store the payload CRC low byte first.
+For those recordings, use `decode(iq, fs, strict_crc_order=True)` to
+check that order only. The default accepts either order for compatibility.
+A reversed CRC can let a damaged packet through. When testing a sample
+repair, compare the decoded bytes with a known payload as well.
+
 `lora_sic.py` adds collided-packet recovery (successive interference
 cancellation): it decodes one packet, regenerates its chirps from the decoded
 nibbles, fits and subtracts the replica, and searches the residual again. On

@@ -66,7 +66,7 @@ def _whitening(n):
     return out
 
 
-def decode(x, fs, sf=7, bw=62500.0, *, preamble_start_s=None, return_phy=False):
+def decode(x, fs, sf=7, bw=62500.0, *, preamble_start_s=None, return_phy=False, strict_crc_order=False):
     N = 1 << sf
     fr = Fraction(bw / fs).limit_denominator(64)
     x4 = resample_poly(np.asarray(x, dtype=np.complex64), 4 * fr.numerator, fr.denominator)
@@ -179,7 +179,11 @@ def decode(x, fs, sf=7, bw=62500.0, *, preamble_start_s=None, return_phy=False):
         if has_crc and plen >= 2:
             rx = [(nibbles[2*plen + 2*j + 1] << 4) | nibbles[2*plen + 2*j] for j in range(2)]
             calc = _crc16(out['payload'][:-2]) ^ out['payload'][-1] ^ (out['payload'][-2] << 8)
-            out['crc_ok'] = calc in (rx[0] | (rx[1] << 8), (rx[0] << 8) | rx[1])
+            # The included SF7 test captures carry the low byte first.
+            # Keep the older compatibility mode for unverified capture formats.
+            out['crc_ok'] = calc == (rx[0] | (rx[1] << 8))
+            if not strict_crc_order:
+                out['crc_ok'] |= calc == ((rx[0] << 8) | rx[1])
         out.update(packet_start_s=g / bw, packet_end_s=(data0 + k * N) / bw)
         if return_phy:
             # Optional, JSON-safe receiver decisions for offline reconstruction.

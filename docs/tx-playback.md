@@ -6,6 +6,11 @@ a 1 KiB TX FIFO and the same owned 16 MHz SPI path used by raw RX.
 The portable RX library and standalone ESP32-P4 RX firmware do not provide
 these commands; use the LakeShark integration described below.
 
+If the console answers an upload command with a complete `lrtx-upload: busy`
+line, the board has not changed the buffer. The uploader retries the same
+step up to four times. A timeout, partial reply or validation error stops
+the upload. The send command is never retried.
+
 ## Send a generated frame
 
 With the TX-enabled LakeShark firmware running, stop competing sessions in
@@ -69,6 +74,10 @@ python tools/lr2021_tx_upload.py temperature.iq8 --serial YOUR_USB_SERIAL --send
 
 Use the same console preflight above.
 [Three verified readings, negative controls and replay](../research/tx-temperature/).
+
+For offline analysis of the archived half-amplitude temperature fixture,
+`tools/lr2021_decode_temperature_capture.py --weak-fixture` lowers the
+rtl_433 pulse thresholds. Leave the option off for normal captures.
 
 ## Supported buffer contract
 

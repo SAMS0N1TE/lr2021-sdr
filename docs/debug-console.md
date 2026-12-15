@@ -95,6 +95,13 @@ python tools/lr2021_waterfall.py COM14 sweep 902e6 928e6 25e3 --out band.csv --p
 A5 5A, sequence (u16 LE), board time in µs (u32 LE), chip time in µs (u32 LE)
 and 256 half-dB bytes in FFT order (bin 0 = DC, 128..255 negative).
 
+The chip sums power across segments. The waterfall plot divides out the
+segment count and references each bin to a bin-centred complex tone with
+a peak of 127. This is a digital scale in dBFS, independent of RF gain.
+In a saved NPZ, `rows` keeps the original half-dB conversion. Use
+`rows_dbfs` for the normalized values and `nseg` for the segment count.
+A zero code only tells you that the bin is at or below the encoder floor.
+
 ## Differences from lr2021-re
 
 - The commands run on the ESP32-P4 bridge firmware, not on MeshCore, so

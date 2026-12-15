@@ -33,14 +33,23 @@ def main():
     crc=zlib.crc32(data)
     c=serial.serial_for_url(port,do_not_open=True);c.baudrate=115200;c.timeout=.05;c.write_timeout=2;c.dtr=False;c.rts=False;c.open()
     def command(text,expected,timeout=3):
-        c.write((text+'\r').encode('ascii'));buf='';deadline=time.monotonic()+timeout
-        while time.monotonic()<deadline:
-            buf+=c.read(max(1,c.in_waiting)).decode('utf-8',errors='replace')
-            if re.search(r'lrtx-upload: error|lrtx: upload not ready',buf):raise RuntimeError('Board rejected the upload')
-            match=re.search(expected,buf)
-            if match:return match.group(0)
-            if len(buf)>65536:raise RuntimeError('Unexpectedly large console response')
-        raise TimeoutError('Missing expected console acknowledgement; no further commands sent')
+        # The firmware responds busy before acquiring the lock or changing
+        # the upload. Only that explicit rejection permits another attempt.
+        upload=text.startswith('lora lrtx-upload ')
+        for attempt in range(5):
+            c.write((text+'\r').encode('ascii'));buf='';deadline=time.monotonic()+timeout
+            while time.monotonic()<deadline:
+                buf+=c.read(max(1,c.in_waiting)).decode('utf-8',errors='replace')
+                if re.search(r'lrtx-upload: error|lrtx: upload not ready',buf):raise RuntimeError('Board rejected the upload')
+                match=re.search(expected,buf)
+                if match:return match.group(0)
+                if upload and re.search(r'(?:^|[\r\n])lrtx-upload: busy[\r\n]',buf):
+                    if attempt==4:raise RuntimeError('Upload lock busy after five attempts')
+                    time.sleep(.25*(attempt+1))
+                    break
+                if len(buf)>65536:raise RuntimeError('Unexpectedly large console response')
+            else:
+                raise TimeoutError('Missing expected console acknowledgement; no further commands sent')
     try:
         # Drain old console output without resetting the board.
         deadline=time.monotonic()+.25

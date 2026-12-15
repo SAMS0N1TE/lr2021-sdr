@@ -83,7 +83,7 @@ def main():
     sub.add_parser('load', help='upload the PRAM program and check it (the other commands do this when needed)')
     p = sub.add_parser('waterfall')
     p.add_argument('--seconds', type=float, default=10)
-    p.add_argument('--nseg', type=int, default=1, help='256-sample segments averaged per frame (1..10)')
+    p.add_argument('--nseg', type=int, choices=range(1, 11), default=1, help='256-sample segments summed in power per frame')
     p.add_argument('--overlap', action='store_true', help='capture the next frame while the chip computes this one (nseg 1)')
     p.add_argument('--baud', type=int, default=2000000, help='UART rate for the frames; 0 keeps 115200 (~40 frames/s)')
     p.add_argument('--bw', type=int, choices=(31250, 62500), help='receive bandwidth; I/Q rate is 4x (62500 -> 250 kS/s)')
@@ -121,21 +121,26 @@ def main():
     if not rows:
         raise SystemExit(f'no frames ({done})')
     db = np.fft.fftshift(np.frombuffer(b''.join(rows), np.uint8).reshape(-1, 256).astype(float) / 2, axes=1)
+    # Entry 9 sums segment powers. Undo that sum and use a full-scale
+    # complex int8 tone with Hann gain 128, Q15 >> 8, and -20 dB coding.
+    # Code 0 can represent any input below the encoder floor.
+    dbfs = db - 10 * np.log10(a.nseg) - (20 * np.log10(127 * 128 * 128) - 20)
     t = np.array(times) - times[0]
     span = t[-1] if len(t) > 1 else 0
     print(f'{len(rows)} frames in {span:.2f} s = {(len(rows) - 1) / span if span else 0:.1f} frames/s, '
           f'chip {np.median(chip):.2f} ms per frame, {lost} gaps; {done}')
     off = np.fft.fftshift(np.fft.fftfreq(256, 1 / rate))
     if a.save:
-        np.savez(a.save, rows=db, times=t, freq=off + freq, rate=rate)
+        np.savez(a.save, rows=db, times=t, freq=off + freq, rate=rate,
+                 rows_dbfs=dbfs, nseg=a.nseg)
     if a.plot:
         import matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt
         plt.figure(figsize=(9, 6))
-        plt.pcolormesh(off / 1e3, t, db, shading='nearest', cmap='magma')
+        plt.pcolormesh(off / 1e3, t, dbfs, shading='nearest', cmap='magma')
         plt.gca().invert_yaxis()
         plt.xlabel(f'offset from {freq / 1e6:.4f} MHz (kHz)'); plt.ylabel('time (s)')
         plt.title(f'Computed on the LR2021: {len(rows) / max(span, 1e-9):.0f} frames/s')
-        plt.colorbar(label='dB'); plt.tight_layout(); plt.savefig(a.plot, dpi=100)
+        plt.colorbar(label='dBFS per FFT bin'); plt.tight_layout(); plt.savefig(a.plot, dpi=100)
 
 
 if __name__ == '__main__':
