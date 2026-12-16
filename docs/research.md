@@ -24,6 +24,8 @@ Follow the measurements behind the features, or reproduce an experiment.
 | Debug console commands and the raw0b route on the board | [Debug console check](../research/debug-console-check/README.md) |
 | LakeShark's port over Ethernet: raw routes to 576 kS/s, a busy neighbour on the capture core, the board's receive ring | [LakeShark port](../research/lakeshark-streaming/README.md) |
 | Two LR2021s on one ESP32-P4: FLRC links, timestamps, ranging, TX offset, UAT, LTE, Bluetooth, DECT, analog FM | [Two LR2021s](../research/dual-lr/README.md) |
+| FLRC between an LR2021 and an SX1262 in plain FSK, both ways, all code rates | [FLRC with an SX1262](../research/flrc-over-fsk/README.md) |
+| Fast hopping, LE Coded transmit, I/Q transmit limits, LoRa offset and scan results | [Hopping, LE Coded, I/Q TX, LoRa RX](../research/live-tx-rx/README.md) |
 
 Related work: [beala/lr2021-re](https://github.com/beala/lr2021-re) maps the
 LR2021 ROM 1.24 command router, the AGC registers, the PRAM patch and a
