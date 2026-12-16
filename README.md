@@ -20,17 +20,17 @@ Decode P25 voice, pagers, FM, and Bluetooth LE or transmit custom waveforms stra
 
 ## New findings
 
-- **Bidirectional FLRC with an SX1262:** The LR2021's FLRC modem talks cleanly to an SX1262 running plain 260 kbit/s FSK—passing 1,600/1,600 uncoded frames each way and 450/450 coded frames per rate (1/2, 3/4, and 2/3) into the LR2021. FLRC turned out to be a standard K=7 convolutional code with MSK precoding, implemented in [`tools/lr2021_flrc_fsk.py`](tools/lr2021_flrc_fsk.py). [FLRC with an SX1262](research/flrc-over-fsk/README.md)
-- **124 hops/s frequency hopping:** Writing the synthesizer word directly retunes the transmitter in about 9 µs on air, even mid-preamble. A 25-channel link across 903–927 MHz delivered 15,987 of 16,000 frames. [Hopping](research/live-tx-rx/README.md#fast-frequency-hopping)
+- **Bidirectional FLRC with an SX1262:** The LR2021's FLRC modem talks cleanly to an SX1262 running plain 260 kbit/s FSK, passing 1,600/1,600 uncoded frames each way and 450/450 coded frames per rate (1/2, 3/4, and 2/3) into the LR2021. FLRC turned out to be a standard K=7 convolutional code with MSK precoding, implemented in [`tools/lr2021_flrc_fsk.py`](tools/lr2021_flrc_fsk.py). [FLRC with an SX1262](research/flrc-over-fsk/README.md)
+- **124 hops/s frequency hopping:** Writing the synthesizer word directly retunes the transmitter in about 9 µs on air, even mid-preamble. A 25-channel link across 903 to 927 MHz delivered 15,987 of 16,000 frames. [Hopping](research/live-tx-rx/README.md#fast-frequency-hopping)
 - **Stock-compatible BLE LE Coded advertising:** Building S=8 and S=2 packets on the host and pushing them through the generic 2-GFSK modem produces advertising a stock ESP32-C6 scanner picks up (unlike the chip's native LE Coded TX, which wasn't heard). [LE Coded](research/live-tx-rx/README.md#le-coded-advertising)
 - **Wider LoRa frequency-offset tolerance:** At SF7 BW500, the LR2021 still receives up to 185 kHz off frequency compared to 120 kHz on an SX1262. [LoRa receive](research/live-tx-rx/README.md#lora-receive)
 - **I/Q transmit limits measured:** Burst timing holds within 1.5 µs, though frequency content beyond roughly 28 kHz from the carrier gets compressed, so wide FM and chirps need to stay inside that window. [I/Q transmit](research/live-tx-rx/README.md#iq-transmit)
 
 | | |
 | --- | --- |
-| **100 MHz to 2.74 GHz** | Continuous receive well past the datasheet's 150–960 MHz and 1.5–2.5 GHz bands, covering airband, the top of broadcast FM, and 2.5–2.7 GHz. |
+| **100 MHz to 2.74 GHz** | Continuous receive well past the datasheet's 150 to 960 MHz and 1.5 to 2.5 GHz bands, covering airband, the top of broadcast FM, and 2.5 to 2.7 GHz. |
 | **Up to 800 kSPS over Wi-Fi** | Lossless streaming to a host computer at up to 500 kSPS (16-bit I/Q) and 576 or 800 kSPS (8-bit I/Q). |
-| **SoapySDR on Linux and macOS** | `driver=lr2021` for GNU Radio, SDR++, and other SoapySDR apps with timestamps, live gain, retuning, and transmit bursts—plus Rust crates. |
+| **SoapySDR on Linux and macOS** | `driver=lr2021` for GNU Radio, SDR++, and other SoapySDR apps with timestamps, live gain, retuning, and transmit bursts, plus Rust crates. |
 | **Transmit** | Immediate or microsecond-timed bursts via SoapySDR `writeStream`, verified on independent receivers at 433.92 and 915 MHz (P25 test bursts, custom waveforms, and remote replays). |
 | **P25 Phase 1 voice** | Live calls decoded and played directly on the handheld. |
 | **Bluetooth LE** | Native BLE engine captures advertising across all three channels. |
@@ -49,7 +49,7 @@ All measurements below were taken on a single LilyGO T-Display-P4 LR2021 board, 
 
 Normally the [Semtech LR2021](https://www.semtech.com/products/wireless-rf/lora-plus/lr2021) handles LoRa, FSK, and FLRC demodulation internally, but an undocumented ROM command exposes the raw 16-bit I/Q baseband stream with amplitude and phase intact. Once you have raw baseband, you can write receivers in software just like any other SDR.
 
-In **[LakeShark](https://github.com/SAMS0N1TE/LakeShark)**, an ESP32-P4 on the LilyGO T-Display-P4 runs those decoders right on the handheld for P25 Phase 1 voice, POCSAG pagers, and analog FM, with optional I/Q recording for offline work. If you'd rather work on a PC, flashing this repo's bridge firmware turns the same board into a USB or Wi-Fi transceiver for the host C library and SoapySDR module—or you can wire an LR2021 straight to a Linux host's SPI and GPIO pins.
+In **[LakeShark](https://github.com/SAMS0N1TE/LakeShark)**, an ESP32-P4 on the LilyGO T-Display-P4 runs those decoders right on the handheld for P25 Phase 1 voice, POCSAG pagers, and analog FM, with optional I/Q recording for offline work. If you'd rather work on a PC, flashing this repo's bridge firmware turns the same board into a USB or Wi-Fi transceiver for the host C library and SoapySDR module, or you can wire an LR2021 straight to a Linux host's SPI and GPIO pins.
 
 Transmit works through the same baseband path. At 433.92 and 915 MHz the chip has transmitted custom waveforms, temperature packets, and P25 test bursts (with an independent receiver pulling **72 P25 voice frames** out of a single transmission). Recorded captures play back cleanly too: a Flipper Zero decoded Princeton remote keys replayed by the LR2021, and FSK replays preserve their original deviation.
 
@@ -63,7 +63,7 @@ This repo contains the core radio access library, host SDR stack (C client, Soap
 
 | Feature | What works | Guide |
 | --- | --- | --- |
-| Stream to a computer | 16-bit I/Q (125–500 kSPS) and 8-bit I/Q (576 or 800 kSPS) into SoapySDR or `rtl_tcp` apps over Wi-Fi or USB serial, with timestamps, live gain, and retuning. | [Host SDR](docs/host-sdr.md) |
+| Stream to a computer | 16-bit I/Q (125 to 500 kSPS) and 8-bit I/Q (576 or 800 kSPS) into SoapySDR or `rtl_tcp` apps over Wi-Fi or USB serial, with timestamps, live gain, and retuning. | [Host SDR](docs/host-sdr.md) |
 | Transmit from a computer | Immediate or hardware-timed I/Q bursts through SoapySDR `writeStream`. | [Host SDR: transmit](docs/host-sdr.md#transmit) |
 | Receive on the handheld | Standalone P25 Phase 1 voice, POCSAG, and analog FM via the LR2021 in LakeShark. | [Receive](docs/receive.md) |
 | Record | Save raw I/Q captures for offline decoding, replay, and analysis. | [Recording](docs/voice-capture.md) |
@@ -100,7 +100,7 @@ SoapySDRUtil --probe="driver=lr2021,host=192.168.1.50"
 SoapySDRUtil --probe="driver=lr2021,serial=/dev/ttyACM0,baud=4000000,format=cs12"
 ```
 
-If you use `rtl_tcp` software (SDR++, SDR#, gqrx, OpenWebRX)—including on Windows—run the `lr2021_tcp` bridge server instead:
+Programs that read `rtl_tcp` (SDR++, SDR#, gqrx, OpenWebRX) work too, including on Windows, through the `lr2021_tcp` bridge server:
 
 ```bash
 lr2021_tcp -d serial=COM5,baud=4000000,format=cs12
