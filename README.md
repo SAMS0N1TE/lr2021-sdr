@@ -18,6 +18,14 @@ P25 voice, pagers, FM, Bluetooth LE and custom transmit from the Semtech LR2021:
 
 [Getting started](docs/getting-started.md) · [Use it as an SDR on a computer](docs/host-sdr.md) · [All guides](docs/README.md) · [LakeShark](https://github.com/SAMS0N1TE/LakeShark)
 
+## New findings
+
+- **FLRC with an SX1262, both ways.** The LR2021's FLRC modem exchanges packets with an SX1262 running plain FSK at 260 kbit/s, uncoded and at code rates 1/2, 3/4 and 2/3. 1,600 of 1,600 uncoded frames each way, and 450 of 450 coded frames per rate into the LR2021. FLRC turns out to be a standard K=7 convolutional code plus MSK precoding; the encoder and decoder are in [`tools/lr2021_flrc_fsk.py`](tools/lr2021_flrc_fsk.py). [FLRC with an SX1262](research/flrc-over-fsk/README.md)
+- **124 hops per second.** Writing the synthesizer word directly retunes the transmitter in about 9 us on air. A 25-channel link from 903 to 927 MHz delivered 15,987 of 16,000 frames, and the carrier can move during the preamble. [Hopping](research/live-tx-rx/README.md#fast-frequency-hopping)
+- **LE Coded advertising a stock scanner hears.** Built on the host and sent through the generic 2-GFSK modem, S=8 and S=2 advertising from the LR2021 is received by an ESP32-C6. The chip's own LE Coded transmit was not heard. [LE Coded](research/live-tx-rx/README.md#le-coded-advertising)
+- **Wider LoRa offset tolerance.** At SF7 BW500 the LR2021 receives up to 185 kHz off frequency, against 120 kHz for the SX1262. [LoRa receive](research/live-tx-rx/README.md#lora-receive)
+- **I/Q transmit measured.** Timing holds within 1.5 us. Frequency content past about 28 kHz from the carrier is compressed, so keep wide FM and chirps inside that. [I/Q transmit](research/live-tx-rx/README.md#iq-transmit)
+
 | | |
 | --- | --- |
 | **100 MHz to 2.74 GHz** | Continuous receive, well past the datasheet's 150 to 960 MHz and 1.5 to 2.5 GHz. Airband, the top of FM and 2.5 to 2.7 GHz included. |
