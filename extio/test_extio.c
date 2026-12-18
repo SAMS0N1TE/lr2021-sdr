@@ -23,14 +23,22 @@ int main(int argc, char **argv)
     F(InitHW, bool, (char *, char *, int *)); F(OpenHW, bool, (void)); F(StartHW, int, (long));
     F(StopHW, void, (void)); F(CloseHW, void, (void)); F(SetCallback, void, (cb_t)); F(SetHWLO, int, (long));
     F(GetHWSR, long, (void)); F(ExtIoSetSrate, int, (int)); F(ExtIoSetMGC, int, (int)); F(ExtIoSetAGC, int, (int));
-    char name[64], model[128]; int type = 0;
-    printf("InitHW %d name=%s model=%s type=%d\n", InitHW(name, model, &type), name, model, type);
+    /* HDSDR's order: settings restore (-1, NULL when it has none) before InitHW. */
+    typedef void (__stdcall *setset_t)(int, const char *);
+    typedef int (__stdcall *getset_t)(int, char *, char *);
+    setset_t ExtIoSetSetting = (setset_t)GetProcAddress(d, "ExtIoSetSetting");
+    getset_t ExtIoGetSetting = (getset_t)GetProcAddress(d, "ExtIoGetSetting");
+    ExtIoSetSetting(-1, NULL); ExtIoSetSetting(0, NULL); ExtIoSetSetting(1, "13");
+    printf("ExtIoGetSetting(NULL) -> %d\n", ExtIoGetSetting(0, NULL, NULL));
+    char name[16], model[16]; int type = 0;
+    bool ok = InitHW(name, model, &type);
+    printf("InitHW %d name=%s model=%s type=%d\n", ok, name, model, type);
     printf("OpenHW %d\n", OpenHW());
     SetCallback(cb);
-    printf("StartHW %d rate %ld\n", StartHW(433198000), GetHWSR());
+    { int b = StartHW(433198000); printf("StartHW %d rate %ld\n", b, GetHWSR()); }
     for(int phase = 0; phase < 4; phase++) {
         if(phase == 1) { printf("SetHWLO 915 MHz -> %d\n", SetHWLO(915000000)); }
-        if(phase == 2) { printf("ExtIoSetSrate(0) -> %d, rate %ld\n", ExtIoSetSrate(0), GetHWSR()); }
+        if(phase == 2) { { int r = ExtIoSetSrate(0); printf("ExtIoSetSrate(0) -> %d, rate %ld\n", r, GetHWSR()); } }
         if(phase == 3) { printf("MGC level 18 -> %d, then AGC\n", ExtIoSetMGC(17)); Sleep(2000); ExtIoSetAGC(1); }
         pairs = blocks = 0; pw_sum = pw_max = 0; pw_n = 0;
         DWORD t0 = GetTickCount(); Sleep(8000); double el = (GetTickCount() - t0) / 1000.0;

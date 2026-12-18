@@ -186,12 +186,22 @@ static DWORD WINAPI stream(LPVOID arg)
 static void kick(void) { InterlockedExchange(&dirty, 1); if(wake_event) SetEvent(wake_event); }
 
 /* ------------------------------------------------------- ExtIO exports */
+/* HDSDR calls some exports before InitHW (ExtIoSetSetting(-1, NULL) when it has
+ * no saved settings, for one), so the lock exists from load, and every export
+ * takes NULL pointers and out-of-range indexes without touching them: the CRT
+ * turns a NULL into atoi/sprintf into a fail-fast that kills the host. */
+BOOL WINAPI DllMain(HINSTANCE inst, DWORD reason, LPVOID reserved)
+{
+    (void)inst; (void)reserved;
+    if(reason == DLL_PROCESS_ATTACH) InitializeCriticalSection(&lock);
+    return TRUE;
+}
 EXTIO_API(bool) InitHW(char *name, char *model, int *type)
 {
-    InitializeCriticalSection(&lock);
-    strcpy(name, "LR2021");
-    strcpy(model, "LR2021-SDR bridge");
-    *type = exthwUSBdata16;
+    /* Short strings: hosts give these buffers 16 bytes or so. */
+    if(name) strcpy(name, "LR2021");
+    if(model) strcpy(model, "LR2021 bridge");
+    if(type) *type = exthwUSBdata16;
     load_device_args();
     log_line("InitHW: device %s", device_args[0] ? device_args : "(none found)");
     return true;
@@ -270,7 +280,7 @@ EXTIO_API(void) SetCallback(extio_callback cb) { callback = cb; }
 /* Sample rates */
 EXTIO_API(int) ExtIoGetSrates(int idx, double *rate)
 {
-    if(idx < 0 || idx >= (int)(sizeof(rates) / sizeof(rates[0]))) return -1;
+    if(!rate || idx < 0 || idx >= (int)(sizeof(rates) / sizeof(rates[0]))) return -1;
     *rate = rates[idx];
     return 0;
 }
@@ -300,7 +310,7 @@ static int set_level(int idx)
 }
 EXTIO_API(int) GetAttenuators(int idx, float *att)
 {
-    if(idx < 0 || idx > 19) return 1;
+    if(!att || idx < 0 || idx > 19) return 1;
     *att = (float)(idx + 1);
     return 0;
 }
@@ -308,7 +318,7 @@ EXTIO_API(int) GetActualAttIdx(void) { return level - 1; }
 EXTIO_API(int) SetAttenuator(int idx) { return set_level(idx); }
 EXTIO_API(int) ExtIoGetMGCs(int idx, float *gain)
 {
-    if(idx < 0 || idx > 19) return 1;
+    if(!gain || idx < 0 || idx > 19) return 1;
     *gain = (float)(idx + 1);
     return 0;
 }
@@ -316,6 +326,7 @@ EXTIO_API(int) ExtIoGetActualMgcIdx(void) { return level - 1; }
 EXTIO_API(int) ExtIoSetMGC(int idx) { return set_level(idx); }
 EXTIO_API(int) ExtIoGetAGCs(int idx, char *text)
 {
+    if(!text) return 1;
     if(idx == 0) { strcpy(text, "Manual"); return 0; }
     if(idx == 1) { strcpy(text, "Chip AGC"); return 0; }
     return 1;
@@ -332,6 +343,7 @@ EXTIO_API(int) ExtIoShowMGC(int idx) { return idx == 0 ? 1 : 0; }
 /* Settings HDSDR saves between runs. */
 EXTIO_API(int) ExtIoGetSetting(int idx, char *description, char *value)
 {
+    if(!description || !value) return -1;
     switch(idx) {
     case 0: strcpy(description, "SampleRateIdx"); sprintf(value, "%d", rate_idx); return 0;
     case 1: strcpy(description, "GainLevel"); sprintf(value, "%d", level); return 0;
@@ -341,6 +353,7 @@ EXTIO_API(int) ExtIoGetSetting(int idx, char *description, char *value)
 }
 EXTIO_API(void) ExtIoSetSetting(int idx, const char *value)
 {
+    if(idx < 0 || !value) return;   /* -1, NULL: the host has no saved settings */
     int v = atoi(value);
     switch(idx) {
     case 0: if(v >= 0 && v < (int)(sizeof(rates) / sizeof(rates[0]))) rate_idx = v; break;
