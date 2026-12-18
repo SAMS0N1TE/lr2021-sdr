@@ -1,4 +1,4 @@
-name: ESP32-P4 firmware
+name: Firmware
 on: [push, pull_request, workflow_dispatch]
 permissions:
   contents: read
@@ -18,3 +18,18 @@ jobs:
         with:
           name: lr2021-sdr-esp32p4
           path: firmware/esp32p4/build/lr2021-sdr-esp32p4.zip
+  tbeam1w2:
+    runs-on: ubuntu-latest
+    container: espressif/idf:v5.5.4
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build (T-Beam 1W2, ESP32-S3)
+        shell: bash
+        run: |
+          . "$IDF_PATH/export.sh"
+          idf.py -C firmware/esp32s3-tbeam1w2 set-target esp32s3 build merge-bin
+          python tools/package_firmware.py tbeam1w2
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lr2021-sdr-tbeam1w2
+          path: firmware/esp32s3-tbeam1w2/build/lr2021-sdr-tbeam1w2.zip

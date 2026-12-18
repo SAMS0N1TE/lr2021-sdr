@@ -31,6 +31,8 @@ Linux (Debian, Ubuntu, Fedora, Raspberry Pi OS) and macOS. Windows (MinGW-w64)
 builds the host client with its serial (`serial=COM5`), TCP and simulator
 backends, the bridge simulator tool and the [rtl_tcp server](rtl-tcp.md),
 but not the SoapySDR module or the local spidev backend.
+On Windows, HDSDR can use the LR2021 through `ExtIO_LR2021.dll`: see
+[HDSDR](hdsdr.md).
 
 ```bash
 sudo apt-get install cmake g++ libsoapysdr-dev soapysdr-tools libgpiod-dev

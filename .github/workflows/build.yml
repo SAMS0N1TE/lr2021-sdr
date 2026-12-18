@@ -35,13 +35,17 @@ jobs:
       - run: cmake -S . -B build -G "MinGW Makefiles" -DCMAKE_BUILD_TYPE=Release
       - run: cmake --build build --parallel
       - run: ctest --test-dir build --output-on-failure
-      - name: Windows programs (rtl_tcp server, bridge simulator)
+      - name: HDSDR ExtIO (Visual Studio, x86)
+        shell: cmd
+        run: extio\build.bat test
+      - name: Windows programs (rtl_tcp server, bridge simulator, HDSDR ExtIO)
         uses: actions/upload-artifact@v4
         with:
           name: lr2021-windows-tools
           path: |
             build/lr2021_tcp.exe
             build/lr2021_bridge_sim.exe
+            extio/ExtIO_LR2021.dll
   rust:
     strategy:
       matrix:

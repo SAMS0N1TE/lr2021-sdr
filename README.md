@@ -18,6 +18,29 @@ Decode P25 voice, pagers, FM, and Bluetooth LE or transmit custom waveforms stra
 
 [Getting started](docs/getting-started.md) · [Use it as an SDR on a computer](docs/host-sdr.md) · [All guides](docs/README.md) · [LakeShark](https://github.com/SAMS0N1TE/LakeShark)
 
+## New: HDSDR on Windows with a LilyGO T-Beam 1W2
+
+<table>
+  <tr>
+    <td width="45%" align="center" valign="middle">
+      <a href="docs/hdsdr.md"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/tbeam-1w2-line-dark.png"><img src="docs/media/tbeam-1w2-line.png" width="100%" alt="LilyGO T-Beam 1W2, front and back"></picture></a>
+      <br><strong>LilyGO T-Beam 1W2</strong>
+    </td>
+    <td valign="middle">
+
+Plug the board into a PC and pick it as the receiver in HDSDR: 100 MHz to
+2.14 GHz, 16-bit I/Q at 250,000 samples/s. Receive only.
+
+1. Flash [**lr2021-sdr-tbeam1w2-full.bin**](https://github.com/SAMS0N1TE/lr2021-sdr/releases/download/v0.4.0/lr2021-sdr-tbeam1w2-full.bin) at `0x0`, from the browser with [esptool-js](https://espressif.github.io/esptool-js/).
+2. Copy [**ExtIO_LR2021.dll**](https://github.com/SAMS0N1TE/lr2021-sdr/releases/download/v0.4.0/ExtIO_LR2021.dll) next to `HDSDR.exe`.
+3. Start HDSDR and pick **ExtIO_LR2021**.
+
+[Step-by-step guide](docs/hdsdr.md) · [All downloads](https://github.com/SAMS0N1TE/lr2021-sdr/releases/tag/v0.4.0) · [Firmware details](firmware/esp32s3-tbeam1w2/README.md)
+
+  </td>
+  </tr>
+</table>
+
 ## New findings
 
 - **Bidirectional FLRC with an SX1262:** The LR2021's FLRC modem talks cleanly to an SX1262 running plain 260 kbit/s FSK, passing 1,600/1,600 uncoded frames each way and 450/450 coded frames per rate (1/2, 3/4, and 2/3) into the LR2021. FLRC turned out to be a standard K=7 convolutional code with MSK precoding, implemented in [`tools/lr2021_flrc_fsk.py`](tools/lr2021_flrc_fsk.py). [FLRC with an SX1262](research/flrc-over-fsk/README.md)
@@ -64,6 +87,7 @@ This repo contains the core radio access library, host SDR stack (C client, Soap
 | Feature | What works | Guide |
 | --- | --- | --- |
 | Stream to a computer | 16-bit I/Q (125 to 500 kSPS) and 8-bit I/Q (576 or 800 kSPS) into SoapySDR or `rtl_tcp` apps over Wi-Fi or USB serial, with timestamps, live gain, and retuning. | [Host SDR](docs/host-sdr.md) |
+| Receive in HDSDR on Windows | A LilyGO T-Beam 1W2 on USB as an HDSDR receiver through `ExtIO_LR2021.dll`: 16-bit I/Q at 125,000 or 250,000 samples/s, gain levels and the chip AGC. | [HDSDR](docs/hdsdr.md) |
 | Transmit from a computer | Immediate or hardware-timed I/Q bursts through SoapySDR `writeStream`. | [Host SDR: transmit](docs/host-sdr.md#transmit) |
 | Receive on the handheld | Standalone P25 Phase 1 voice, POCSAG, and analog FM via the LR2021 in LakeShark. | [Receive](docs/receive.md) |
 | Record | Save raw I/Q captures for offline decoding, replay, and analysis. | [Recording](docs/voice-capture.md) |

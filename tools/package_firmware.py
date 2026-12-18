@@ -1,19 +1,37 @@
-"""Package the default ESP32-P4 build; requires only Python's standard library."""
+"""Package a firmware build; requires only Python's standard library.
+
+    python tools/package_firmware.py              ESP32-P4 bridge (firmware/esp32p4)
+    python tools/package_firmware.py tbeam1w2     T-Beam 1W2 bridge (firmware/esp32s3-tbeam1w2)
+
+For tbeam1w2, run `idf.py merge-bin` first: the zip then carries the single
+image that a browser flasher writes at 0x0."""
 import hashlib
 import os
+import sys
 from pathlib import Path
 import zipfile
 
 root = Path(__file__).resolve().parents[1]
-fw = root / "firmware/esp32p4"
-build = fw / "build"
-files = {
-    "lr2021_capture.bin": build / "lr2021_capture.bin",
+target = sys.argv[1] if len(sys.argv) > 1 else "esp32p4"
+if target == "esp32p4":
+    fw = root / "firmware/esp32p4"
+    build = fw / "build"
+    files = {"lr2021_capture.bin": build / "lr2021_capture.bin"}
+    out = build / "lr2021-sdr-esp32p4.zip"
+elif target == "tbeam1w2":
+    fw = root / "firmware/esp32s3-tbeam1w2"
+    build = fw / "build"
+    files = {"lr2021-sdr-tbeam1w2-full.bin": build / "merged-binary.bin",
+             "lr2021-sdr-tbeam1w2.bin": build / "lr2021-sdr-tbeam1w2.bin"}
+    out = build / "lr2021-sdr-tbeam1w2.zip"
+else:
+    sys.exit("usage: package_firmware.py [esp32p4|tbeam1w2]")
+files.update({
     "bootloader.bin": build / "bootloader/bootloader.bin",
     "partition-table.bin": build / "partition_table/partition-table.bin",
     "README.md": fw / "README.md",
     "LICENSE": root / "LICENSE",
-}
+})
 contents = {name: path.read_bytes() for name, path in files.items()}
 idf = Path(os.environ["IDF_PATH"])
 licenses = {
@@ -27,7 +45,6 @@ for name, path in licenses.items():
     contents["licenses/" + name] = (idf / path).read_bytes()
 sums = "".join(f"{hashlib.sha256(data).hexdigest()}  {name}\n"
                for name, data in contents.items() if name.endswith(".bin"))
-out = build / "lr2021-sdr-esp32p4.zip"
 with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as archive:
     for name, data in contents.items():
         archive.writestr(name, data)

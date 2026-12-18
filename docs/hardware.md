@@ -8,12 +8,20 @@ The tested platform is the **LilyGO T-Display P4 with an LR2021 running ROM 1.24
 | --- | --- |
 | Listen through a handheld interface | [LakeShark](https://github.com/SAMS0N1TE/LakeShark) |
 | Capture samples over USB | [Standalone ESP32-P4 firmware](../firmware/esp32p4/README.md) |
+| Receive in HDSDR or rtl_tcp programs with a LilyGO T-Beam 1W2 | [T-Beam 1W2 bridge firmware](../firmware/esp32s3-tbeam1w2/README.md), [HDSDR guide](hdsdr.md) |
 | Play uploaded TX waveforms | [LakeShark TX integration](tx-playback.md#integrating-the-source) |
 | Connect another host or board | [Portable library and board hooks](porting.md) |
 
 Choose the antenna for the operating band. The live P25 reception work used an external VHF antenna; the TX experiments used 915 MHz. The [TX reference](tx-playback.md) records the frequency, power, and sample limits used by that integration.
 
 Independent TX measurements used a HackRF receiver. It records the transmitted RF for decoding and comparison with the source waveform.
+
+## LilyGO T-Beam 1W2
+
+An ESP32-S3 board with an LR2021 (XY16E3A module, 3.0 V TCXO) and a 1 W
+sub-GHz amplifier. The [T-Beam 1W2 bridge firmware](../firmware/esp32s3-tbeam1w2/README.md)
+streams its I/Q over the board's own USB, receive only. Tested on one board,
+LR2021 ROM 1.24.
 
 ## Ebyte E80-900M2212S evaluation kit
 

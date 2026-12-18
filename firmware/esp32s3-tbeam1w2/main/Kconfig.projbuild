@@ -1,0 +1,169 @@
+menu "LR2021 capture board"
+config LRIQ_LILYGO
+    bool "LilyGO T-Display-P4 XL9535 reset and antenna control"
+    default y
+config LRIQ_SCLK
+    int "SPI SCLK GPIO"
+    range 0 54
+    default 2
+config LRIQ_MOSI
+    int "SPI MOSI GPIO"
+    range 0 54
+    default 3
+config LRIQ_MISO
+    int "SPI MISO GPIO"
+    range 0 54
+    default 4
+config LRIQ_CS
+    int "Radio CS GPIO"
+    range 0 54
+    default 24
+config LRIQ_BUSY
+    int "Radio BUSY GPIO"
+    range 0 54
+    default 6
+config LRIQ_RESET
+    int "Direct radio RESET GPIO (non-LilyGO boards)"
+    range 0 54
+    default 5
+config LRIQ_RESET_HIGH
+    bool "RESET is active high"
+    default n
+config LRIQ_IRQ
+    int "Optional IRQ GPIO (-1 for none; capture uses polling)"
+    range -1 54
+    default -1
+config LRIQ_IRQ_DIO
+    int "LR2021 IRQ DIO"
+    range 5 11
+    default 9
+config LRIQ_SDA
+    int "XL9535 I2C SDA GPIO"
+    range 0 54
+    default 7
+config LRIQ_SCL
+    int "XL9535 I2C SCL GPIO"
+    range 0 54
+    default 8
+config LRIQ_TCXO
+    bool "Configure TCXO"
+    default y
+config LRIQ_TCXO_VOLTAGE
+    int "TCXO voltage code (0..7: 1.6, 1.7, 1.8, 2.2, 2.4, 2.7, 3.0, 3.3 V)"
+    range 0 7
+    default 7
+config LRIQ_TCXO_TICKS
+    int "TCXO startup delay in 32 MHz ticks"
+    range 0 2147483647
+    default 32768
+config LRIQ_FREQ_PPB
+    int "Reference frequency correction in ppb (+ when the 32 MHz reference runs fast)"
+    range -100000 100000
+    default 0
+    help
+        Crystal modules such as the Waveshare Core2021-XF need a per-unit value.
+        Also set at run time with `board set ppm`.
+config LRIQ_RFSW
+    bool "Use LilyGO LR2021 DIO6/7/8/10 RF switch table"
+    default y
+config LRIQ_RFSW_TBEAM1W
+    bool "Use the LilyGO T-Beam 1W2 (XY16E3A) RF switch table instead"
+    depends on LRIQ_RFSW
+    default n
+    help
+        DIO8 high only in sub-GHz TX (SP2T to the PA), DIO6 high in 2.4 GHz RX,
+        DIO7 high in 2.4 GHz TX. Sub-GHz RX is all low: DIO8 high in RX would
+        point the antenna at the PA output.
+config LRIQ_PWR_EN
+    int "Radio power enable GPIO, driven high before reset (-1 for none)"
+    range -1 54
+    default -1
+config LRIQ_HOLD_HIGH
+    int "GPIO held high at boot, e.g. an SD card CS on the radio bus (-1 for none)"
+    range -1 54
+    default -1
+config LRIQ_SPI_HZ
+    int "Radio SPI clock in Hz (26666666 is the tested ceiling on the LilyGO board)"
+    range 1000000 30000000
+    default 26666666
+config LRIQ_RADIO_B
+    bool "Second radio (B) on SPI3 with its own pins"
+    default n
+    help
+        Radio B is a plain-GPIO board (no XL9535) with the same TCXO and RF
+        switch settings as radio A. Its pins are saved separately with
+        `radio b` then `board set ...` and `board save`.
+config LRIQ_B_SCLK
+    int "Radio B SPI SCLK GPIO"
+    depends on LRIQ_RADIO_B
+    range 0 54
+    default 2
+config LRIQ_B_MOSI
+    int "Radio B SPI MOSI GPIO"
+    depends on LRIQ_RADIO_B
+    range 0 54
+    default 3
+config LRIQ_B_MISO
+    int "Radio B SPI MISO GPIO"
+    depends on LRIQ_RADIO_B
+    range 0 54
+    default 6
+config LRIQ_B_CS
+    int "Radio B CS GPIO"
+    depends on LRIQ_RADIO_B
+    range 0 54
+    default 47
+config LRIQ_B_BUSY
+    int "Radio B BUSY GPIO"
+    depends on LRIQ_RADIO_B
+    range 0 54
+    default 48
+config LRIQ_B_RESET
+    int "Radio B RESET GPIO"
+    depends on LRIQ_RADIO_B
+    range 0 54
+    default 1
+config LRIQ_B_IRQ
+    int "Radio B optional IRQ GPIO (-1 for none)"
+    depends on LRIQ_RADIO_B
+    range -1 54
+    default -1
+config LRIQ_B_FREQ_PPB
+    int "Radio B reference frequency correction in ppb"
+    depends on LRIQ_RADIO_B
+    range -100000 100000
+    default 0
+config LRIQ_BRIDGE_BAUD
+    int "Default bridge UART baud (4000000 is the tested ceiling on the LilyGO CH343)"
+    range 115200 5000000
+    default 4000000
+config LRIQ_SPOOL_KB
+    int "Bridge output spool in PSRAM, KiB (8192 = 8 s of CS16 at 250000 pairs/s)"
+    range 0 16384
+    default 8192
+config LRIQ_FW_VERSION
+    string "Firmware version reported in the bridge HELLO"
+    default "0.3.0"
+endmenu
+
+# esp_hosted 3.x (registry, from 2026-11-05) gates its USB dependencies on
+# these options, compared with 1. esp_wifi_remote accepts any esp_hosted,
+# so when the component manager fetches esp_hosted's versions it reads the
+# 3.x rules, finds the options in no Kconfig and stops the build ("Missing
+# required kconfig option after retry"), although main/idf_component.yml
+# pins 2.12.9. Defined here as 0, the rules are false. Remove them when
+# moving to esp_hosted 3.x, which defines its own.
+menu "esp_hosted 3.x dependency switches (unused with 2.12.9)"
+    config ESP_HOSTED_HOST_USB_CDC_ACM_MANIFEST
+        int "esp_hosted 3.x: pull in usb_host_cdc_acm"
+        default 0
+    config ESP_HOSTED_HOST_USB_CHERRYUSB_MANIFEST
+        int "esp_hosted 3.x: pull in cherryusb"
+        default 0
+    config ESP_HOSTED_HOST_USB_RNDIS_MANIFEST
+        int "esp_hosted 3.x: pull in iot_usbh_rndis"
+        default 0
+    config ESP_HOSTED_CP_TINYUSB_MANIFEST
+        int "esp_hosted 3.x: pull in esp_tinyusb"
+        default 0
+endmenu
