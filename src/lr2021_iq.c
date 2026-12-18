@@ -266,11 +266,13 @@ static int stream(const lr2021_iq_hal *h, unsigned duration,
             if(!sink(context,pending,pending_bytes,r->validated_bytes/pair_bytes))r->stopped_by_sink=true;
             else r->validated_bytes+=pending_bytes;
         }
+        /* Leave the session clock first: once standby stops the TCXO the chip
+         * may not follow a bus clock above 16 MHz (T-Beam 1W2, GPIO matrix). */
+        int bus=fast?h->fast(c,false):0;
         int stop=h->standby(c);
         if(!e)e=stop?stop:f;
         if(!e && (flags[0]&0x30))e=LR2021_IQ_DATA;
         if(!e && !r->bytes)e=LR2021_IQ_TIMEOUT;
-        int bus=fast?h->fast(c,false):0;
         r->recovery_error=h->reset(c);
         if(!r->recovery_error)r->recovery_error=h->restore(c,&p);
         if(!r->recovery_error)r->recovery_error=bus;
