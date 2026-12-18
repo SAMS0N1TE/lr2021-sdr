@@ -36,11 +36,13 @@ typedef struct {
     unsigned gaps, restarts;
     uint64_t window_lost, window_clipped, window_values; unsigned window_gaps, window_restarts;
     uint64_t drop_report_us, clip_report_us, end_report_us;
+    uint64_t last_progress_us;
 } client;
 struct lr2021_tcp {
     lr2021_tcp_config cfg;
     lr2021_host *host;
-    lrh_fd listener;
+    lrh_fd listener, next;
+    char next_peer[64];
     atomic_bool stop;
     settings want, have;
     bool have_valid, streaming, have_250k;
@@ -240,6 +242,7 @@ static bool read_commands(lr2021_tcp *t, client *c, unsigned first_ms, unsigned 
         long n=lrh_read(c->fd,buf,sizeof(buf));
         if(n==LRH_AGAIN)continue;
         if(n<=0)return false;
+        c->last_progress_us=lrh_now_us();
         for(long i=0;i<n;i++) {
             c->cmd[c->cmd_len++]=buf[i];
             if(c->cmd_len==5) {
@@ -250,14 +253,25 @@ static bool read_commands(lr2021_tcp *t, client *c, unsigned first_ms, unsigned 
     }
     return true;
 }
-static void reject_others(lr2021_tcp *t, client *c)
+/* A new connection waits for the served client to close or be declared dead;
+ * it must not end a live client. A served client with data but no write
+ * progress for 2 s, only while a connection waits, is declared dead; a pass
+ * with no data refreshes the progress clock. The accept loop serves the
+ * waiting connection next. */
+static void queue_newest(lr2021_tcp *t, client *c)
 {
     char peer[64];
     while(lrh_poll_read(t->listener,0)==1) {
         lrh_fd fd=lrh_tcp_accept(t->listener,0,peer,sizeof(peer));
         if(fd==LRH_NO_FD)return;
-        say(t,true,"%s refused: serving %s (one client at a time)",peer,c->peer);
-        lrh_close(fd);
+        if(t->next!=LRH_NO_FD)lrh_close(t->next);
+        t->next=fd;
+        snprintf(t->next_peer,sizeof(t->next_peer),"%s",peer);
+        say(t,false,"client %s waiting for %s to finish",peer,c->peer);
+    }
+    if(t->next!=LRH_NO_FD && lrh_now_us()-c->last_progress_us>=2000000u) {
+        say(t,true,"client %s stalled; closing it",c->peer);
+        lrh_shutdown(c->fd);
     }
 }
 static void report(lr2021_tcp *t, client *c, uint64_t now)
@@ -288,9 +302,10 @@ static void session(lr2021_tcp *t, client *c)
 {
     uint8_t hello[12]={'R','T','L','0',0,0,0,LR2021_TCP_TUNER_R820T,0,0,0,LR2021_TCP_GAINS};
     say(t,false,"client %s connected",c->peer);
+    lrh_socket_stall_timeout(c->fd);
     if(lrh_write_all(c->fd,hello,sizeof(hello)))return;
     uint64_t now=lrh_now_us();
-    c->started_us=c->drop_report_us=c->clip_report_us=now;
+    c->started_us=c->drop_report_us=c->clip_report_us=c->last_progress_us=now;
     c->end_report_us=now-1000000u;
     /* Clients send their settings straight after the header; take them
      * before the first tune. */
@@ -301,11 +316,12 @@ static void session(lr2021_tcp *t, client *c)
         if(!same(&t->want,&t->have) || !t->streaming) {
             if((e=apply(t,c)))break;
         }
-        reject_others(t,c);
+        queue_newest(t,c);
         lr2021_host_rx_meta m;
         long n=lr2021_host_rx_read(t->host,t->iq,BUF_PAIRS,READ_US,&m);
         now=lrh_now_us();
         if(n<0){ e=(int)n; break; }
+        if(!n)c->last_progress_us=now; /* No data to send is not a stall. */
         if(!n && m.ended) {
             lr2021_bridge_rx_end end={0};
             lr2021_host_rx_stop(t->host,&end);
@@ -331,6 +347,7 @@ static void session(lr2021_tcp *t, client *c)
             c->clipped+=clipped; c->window_clipped+=clipped; c->window_values+=2u*(uint64_t)n;
             c->pairs+=(uint64_t)n;
             if(lrh_write_all(c->fd,t->out,2u*(size_t)n)){ up=false; break; }
+            c->last_progress_us=lrh_now_us();
         }
         report(t,c,now);
     }
@@ -371,6 +388,7 @@ lr2021_tcp *lr2021_tcp_open(const lr2021_tcp_config *cfg, char *err, size_t n)
     if(t->cfg.scale<=0)t->cfg.scale=1.0/32.0;
     atomic_init(&t->stop,false);
     t->listener=LRH_NO_FD;
+    t->next=LRH_NO_FD;
     settings *w=&t->want;
     w->frequency_hz=cfg->frequency_hz; w->rate_hz=cfg->rate_hz; w->ppm=cfg->ppm; w->path=cfg->path;
     w->tuner_auto=!cfg->level; w->level=cfg->level?cfg->level:13; w->rtl_agc=false;
@@ -387,7 +405,12 @@ int lr2021_tcp_serve(lr2021_tcp *t)
     while(!atomic_load(&t->stop)) {
         client *c=calloc(1,sizeof(*c));
         if(!c)return -1;
-        c->fd=lrh_tcp_accept(t->listener,200,c->peer,sizeof(c->peer));
+        if(t->next!=LRH_NO_FD) {
+            c->fd=t->next; t->next=LRH_NO_FD;
+            snprintf(c->peer,sizeof(c->peer),"%s",t->next_peer);
+        } else {
+            c->fd=lrh_tcp_accept(t->listener,200,c->peer,sizeof(c->peer));
+        }
         if(c->fd!=LRH_NO_FD) {
             char err[200];
             if(!t->host && open_device(t,err,sizeof(err)))
@@ -403,6 +426,7 @@ void lr2021_tcp_close(lr2021_tcp *t)
 {
     if(!t)return;
     if(t->host)lr2021_host_close(t->host);
+    if(t->next!=LRH_NO_FD)lrh_close(t->next);
     if(t->listener!=LRH_NO_FD)lrh_close(t->listener);
     free(t);
 }

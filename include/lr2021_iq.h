@@ -142,6 +142,10 @@ typedef struct {
     unsigned level_every;
     unsigned gain_read_every;
     void (*chip_gain)(void *context, const lr2021_iq_gain_state *, uint64_t time_us);
+    /* Optional stop request, called every pass; true ends the session with
+     * stopped_by_sink. A callback keeps C11 atomics out of this public header. */
+    bool (*stop_requested)(void *context);
+    void *stop_context;
 } lr2021_iq_session;
 int lr2021_iq_stream_session(const lr2021_iq_hal *, lr2021_iq_session *,
                             lr2021_iq_sink, void *, lr2021_iq_result *);

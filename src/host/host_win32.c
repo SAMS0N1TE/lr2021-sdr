@@ -3,6 +3,7 @@
  * one): Win32 threads, slim reader/writer locks and condition variables,
  * Winsock, and COM ports through the Win32 communications API. */
 #include "host_internal.h"
+#include <mstcpip.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -85,6 +86,20 @@ int lrh_net_init(void)
     return net_status;
 }
 static bool is_serial(lrh_fd fd) { return GetFileType((HANDLE)fd)==FILE_TYPE_CHAR; }
+void lrh_socket_stall_timeout(lrh_fd fd)
+{
+    if(is_serial(fd))return;
+    DWORD ms=2000;
+    setsockopt((SOCKET)fd,SOL_SOCKET,SO_SNDTIMEO,(const char *)&ms,sizeof(ms));
+    /* Find a peer that vanished while no data flows. */
+    struct tcp_keepalive ka={1,5000,2000}; DWORD got=0;
+    WSAIoctl((SOCKET)fd,SIO_KEEPALIVE_VALS,&ka,sizeof(ka),NULL,0,&got,NULL,NULL);
+}
+void lrh_socket_receive_buffer(lrh_fd fd, int bytes)
+{
+    if(is_serial(fd))return;
+    setsockopt((SOCKET)fd,SOL_SOCKET,SO_RCVBUF,(const char *)&bytes,sizeof(bytes));
+}
 long lrh_read(lrh_fd fd, void *p, size_t n)
 {
     if(n>0x40000000u)n=0x40000000u;
