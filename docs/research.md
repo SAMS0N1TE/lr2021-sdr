@@ -13,6 +13,8 @@ Follow the measurements behind the features, or reproduce an experiment.
 | Tuning range, sample-rate ceiling, gain table, Bluetooth LE engine | [Receive range and gain](../research/rx-range-and-gain/README.md) |
 | GPS L1 and 2.4 GHz receive checks | [GNSS and 2.4 GHz](../research/gnss-wifi/README.md) |
 | Binary protocol checks on LakeShark's separate GPS module | [L76K](../research/l76k/README.md) |
+| LilyGO T-Beam 1W2: pins, RF switch, tuning edges, bus clock, receive floor | [T-Beam 1W2](../research/tbeam-1w2/README.md) |
+| Meshnology W16: pins, bus clock, FIFO rates, receive floor, antenna sockets | [W16](../research/w16/README.md) |
 | The same tests on the SX1262, for comparison | [SX1262 range](../research/sx1262-range/README.md) |
 | Captured P25 call and replay | [Voice capture](voice-capture.md) |
 | Finding the amplitude-preserving transmit path | [TX discovery](tx-discovery.md) |

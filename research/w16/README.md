@@ -8,8 +8,10 @@ indoors, with **no antenna on either LR2021 socket** (both are I-PEX MHF III;
 see [antennas](antenna.md)). Signal levels are relative. Nothing here is a
 calibrated sensitivity figure.
 
-Firmware: [`firmware/esp32s3`](../../firmware/esp32s3) with
-`sdkconfig.defaults.w16`, the same capture firmware as the T-Beam 1W2 build.
+Firmware: the console capture firmware from
+[`firmware/esp32p4`](../../firmware/esp32p4), compiled for the ESP32-S3 with the
+pins below. For a radio on a PC, use the
+[W16 build of the bridge firmware](../../firmware/esp32s3-tbeam1w2/README.md#meshnology-w16).
 
 ## Summary
 
@@ -54,9 +56,8 @@ gives the GPIO numbers above, and they match the pins in Meshnology's Arduino
 demos. DIO5, DIO6, DIO10 and DIO11 are not connected. DIO8 and DIO9 are radio
 outputs: leave GPIO40 and GPIO41 as inputs.
 
-`board preset w16` loads this map with TCXO 1.8 V and no RF switch table.
-Build with `sdkconfig.defaults.w16`: the T-Beam defaults drive GPIO40 high
-and GPIO41 low, against the radio's DIO8 and DIO9.
+Firmware for the T-Beam 1W2 drives GPIO40 high and GPIO41 low, against the
+radio's DIO8 and DIO9. Do not run it on a W16.
 
 Limits from Meshnology: sub-GHz chip power up to +22 dBm, 2.4 GHz up to
 +12 dBm. Connect an antenna to the socket for the band before any transmit.

@@ -3,13 +3,14 @@
 [Research index](../../docs/research.md) / T-Beam 1W2
 
 First look at the LilyGO T-Beam 1W2: an ESP32-S3 board with an LR2021 module,
-a 1 W sub-GHz PA and a 2.4 GHz PA+LNA. All results come from one board on
-2026-12-07, USB powered (no battery pack), stock 868/915 antenna on the
-sub-GHz SMA, indoors. Signal levels are relative. Nothing here is a
+a 1 W sub-GHz PA and a 2.4 GHz PA+LNA. All results come from one board, USB
+powered (no battery pack), stock 868/915 antenna on the sub-GHz SMA, indoors. Signal levels are relative. Nothing here is a
 calibrated sensitivity figure.
 
-Firmware: [`firmware/esp32s3`](../../firmware/esp32s3), the same capture
-firmware as the P4 build, compiled for the S3.
+Firmware: the console capture firmware from
+[`firmware/esp32p4`](../../firmware/esp32p4), compiled for the ESP32-S3. For a
+radio on a PC, use the [bridge firmware](../../firmware/esp32s3-tbeam1w2/README.md),
+which reaches 250 ksample/s with a two-speed bus.
 
 ## Summary
 
@@ -61,8 +62,7 @@ firmware as the P4 build, compiled for the S3.
 | 2.4 GHz RX | 1 | 0 | 0 |
 | 2.4 GHz TX | 0 | 1 | 0 |
 
-`board preset tbeam1w` loads this table as `rfsw 6 0x08`, `rfsw 7 0x10`,
-`rfsw 8 0x04`. Unlike the T-Display-P4 table, DIO8 must stay low in sub-GHz
+Unlike the T-Display-P4 table, DIO8 must stay low in sub-GHz
 receive: high points the antenna at the PA output.
 
 Limits from LilyGO: sub-GHz chip power up to +22 dBm (about +30 dBm at the
@@ -120,14 +120,14 @@ GPIO matrix.
 After a failure at 20 or 26.67 MHz the radio reads version 1.1 and every
 command fails until the S3 is reset. 16 MHz is the default. It carries
 125 ksample/s (0.5 MB/s) with room to spare; 250 ksample/s would need about
-1 MB/s and is not tested here.
+1 MB/s and needs the two-speed bus: commands at 16 MHz, FIFO sessions at
+26.67 MHz once the TCXO runs.
 
 ## SD card on the radio bus
 
 The SD card shares SPI2 with the radio. `sd` mounts it through the SPI driver
 between captures. The test card (SD64G, 59638 MB) is exFAT (MBR type 0x07);
-IDF 5.5 ships exFAT off, so the S3 build turns it on
-(`firmware/esp32s3/fatfs-exfat.cmake`). 2 MiB write 1306 KB/s, read 713 KB/s,
+IDF 5.5 ships exFAT off, so the test build turned it on. 2 MiB write 1306 KB/s, read 713 KB/s,
 no bad data. FIFO checks before and after the SD test both PASS.
 
 Recording 125 ksample/s I/Q (0.5 MB/s) to the card is within the write rate,
@@ -146,6 +146,5 @@ needed binary writes split into 128-byte pieces (its driver's TX ring is
 - Transmit, at any power. Needs a receiver and an antenna or dummy load.
 - Head-to-head against the T-Display-P4 LR2021 with the same antenna.
 - Fixed-gain sensitivity (everything above ran on the chip's AGC).
-- Wi-Fi TCP bridge (native S3 Wi-Fi; needs `wifi set`).
-- 250 ksample/s capture and the binary bridge over USB.
+- Wi-Fi TCP bridge.
 - GNSS fix and PPS (indoors, no fix).
