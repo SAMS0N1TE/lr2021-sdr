@@ -195,8 +195,8 @@ int lr2021_iq_transmit(const lr2021_iq_hal *h, const lr2021_iq_board *b,
         if(!e && (r->tx_flags&0x30))e=LR2021_IQ_DATA;
     }
     /* Always stop locally, then recover with reset and the saved RX profile. */
+    int bus=fast?h->fast(c,false):0;   /* the command clock first, or a two-speed bus loses the standby */
     if(touched)stop=h->standby(c);
-    int bus=fast?h->fast(c,false):0;
     if(touched) {
         r->recovery_error=h->reset(c);
         if(!r->recovery_error)r->recovery_error=h->restore(c,&p);

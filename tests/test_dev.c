@@ -32,6 +32,12 @@ static bool iq8_count(void *c, const uint8_t *p, size_t n, uint64_t first)
     }
     return true;
 }
+/* Stops sent while the bus still ran the fast FIFO clock. */
+static lr2021_iq_hal real_hal;
+static bool bus_fast;
+static unsigned fast_stops;
+static int seen_fast(void *c, bool on){int e=real_hal.fast(c,on);if(!e)bus_fast=on;return e;}
+static int seen_standby(void *c){fast_stops+=bus_fast;return real_hal.standby(c);}
 static bool gain(void *c, uint8_t *step, uint8_t *boost)
 {
     counter *k=c;
@@ -195,6 +201,13 @@ int main(void)
     CHECK((tr.irq&(1u<<19)) && tr.final_level==0 && tr.min_level<1024 && tr.refills>0);
     CHECK(sim.resets==resets+1 && dev.profile.configured && sim.packet_type==0 && sim.lora_bw==2);
     CHECK(tr.elapsed_us>=240000 && tr.elapsed_us<300000);
+
+    /* The stop goes out on the command clock: a chip that has just left the
+     * transmitter does not follow the FIFO clock. */
+    lr2021_iq_hal seen=real_hal=dev.hal;
+    seen.fast=seen_fast; seen.standby=seen_standby;
+    sim.tx_captured=0;
+    CHECK(!lr2021_iq_transmit(&seen,&board,&t,&tr) && !fast_stops && !bus_fast);
 
     /* TX FIFO frames carry up to 1020 data bytes. */
     CHECK(dev.hal.write_fifo(dev.hal.context,(const uint8_t *)iq,1021)==LR2021_IQ_ARGUMENT);

@@ -1,0 +1,23 @@
+{"f": 100000000, "tune_hz": 100030000, "tune": -4, "text": "tune 100030000\ntune: 100030000 Hz result=-4\nCommand returned non-zero error code: 0xfffffffc (ERROR)\nlriq>  \nlriq>"}
+{"f": 101000000, "tune_hz": 101030000, "tune": -4, "text": "tune 101030000\ntune: 101030000 Hz result=-4\nCommand returned non-zero error code: 0xfffffffc (ERROR)\nlriq>  \nlriq>"}
+{"f": 102000000, "tune_hz": 102030000, "tune": -4, "text": "tune 102030000\ntune: 102030000 Hz result=-4\nCommand returned non-zero error code: 0xfffffffc (ERROR)\nlriq>  \nlriq>"}
+{"f": 103000000, "tune_hz": 103030000, "tune": -4, "text": "tune 103030000\ntune: 103030000 Hz result=-4\nCommand returned non-zero error code: 0xfffffffc (ERROR)\nlriq>  \nlriq>"}
+{"f": 104000000, "tune_hz": 104030000, "tune": 0, "capture": "lriq>  ", "pairs": 2505, "fs": 125250, "pwr_dbfs": -51.56, "floor_db": -27.59, "tones": [[-8623, 17.6], [-10274, 17.4], [-6360, 16.8]], "gain_step": 10, "rssi_dbm": -255.5}
+{"f": 105000000, "tune_hz": 105030000, "tune": 0, "capture": "lriq>  ", "pairs": 2504, "fs": 125200, "pwr_dbfs": -48.26, "floor_db": -24.97, "tones": [[-8681, 21.4], [-10454, 20.2], [-11187, 17.6]], "gain_step": 10, "rssi_dbm": -255.5}
+{"f": 2745000000, "tune_hz": 2745030000, "tune": 0, "capture": "lriq>  ", "pairs": 2506, "fs": 125300, "pwr_dbfs": -74.15, "floor_db": -49.6, "tones": [[2570, 15.6], [-11257, 14.9], [4222, 14.8]], "gain_step": 10, "rssi_dbm": -255.5}
+{"f": 2748000000, "tune_hz": 2748030000, "tune": 0, "capture": "lriq>  ", "pairs": 2508, "fs": 125400, "pwr_dbfs": -74.01, "floor_db": -49.77, "tones": [[20880, 16.3], [-21431, 16.1], [-1959, 15.7]], "gain_step": 10, "rssi_dbm": -255.5}
+{"f": 2749000000, "tune_hz": 2749030000, "tune": 0, "capture": "lriq>  ", "pairs": 2504, "fs": 125200, "pwr_dbfs": -74.23, "floor_db": -49.35, "tones": [[-367, 16.7], [1406, 16.7], [-1528, 15.9]], "gain_step": 10, "rssi_dbm": -255.5}
+{"f": 2750000000, "tune_hz": 2750030000, "tune": 0, "capture": "lriq>  ", "pairs": 2505, "fs": 125250, "pwr_dbfs": -74.23, "floor_db": -49.93, "tones": [[20855, 19.4], [-41770, 17.4], [-3119, 16.8]], "gain_step": 10, "rssi_dbm": -255.5}
+{"f": 2751000000, "tune_hz": 2751030000, "tune": 0, "capture": "lriq>  ", "pairs": 2503, "fs": 125150, "pwr_dbfs": -74.12, "floor_db": -49.48, "tones": [[20838, 19.7], [-41737, 18.0], [-3728, 17.5]], "gain_step": 10, "rssi_dbm": -255.5}
+{"f": 2752000000, "tune_hz": 2752030000, "tune": 0, "capture": "lriq>  ", "pairs": 2505, "fs": 125250, "pwr_dbfs": -73.38, "floor_db": -49.29, "tones": [[-30089, 25.3], [-6788, 17.1], [-13883, 15.1]], "gain_step": 10, "rssi_dbm": -255.5}
+{"f": 2753000000, "tune_hz": 2753030000, "tune": 0, "capture": "lriq>  ", "pairs": 2506, "fs": 125300, "pwr_dbfs": -74.23, "floor_db": -49.56, "tones": [[20863, 19.4], [2508, 15.0], [18599, 14.3]], "gain_step": 10, "rssi_dbm": -255.5}
+{"f": 2754000000, "tune_hz": 2754030000, "tune": 0, "capture": "lriq>  ", "pairs": 2506, "fs": 125300, "pwr_dbfs": -74.37, "floor_db": -49.59, "tones": [[-41787, 15.4], [5139, 15.0], [20924, 15.0]], "gain_step": 10, "rssi_dbm": -255.5}
+{"f": 2755000000, "tune_hz": 2755030000, "tune": 0, "capture": "lriq>  ", "pairs": 2508, "fs": 125400, "pwr_dbfs": -74.09, "floor_db": -49.83, "tones": [[20880, 18.8], [245, 16.5], [-7960, 16.4]], "gain_step": 10, "rssi_dbm": -255.5}
+{"f": 2756000000, "tune_hz": 2756030000, "tune": 0, "capture": "lriq>  ", "pairs": 2505, "fs": 125250, "pwr_dbfs": -74.35, "floor_db": -49.66, "tones": [[12904, 16.0], [3425, 14.7], [4098, 14.5]], "gain_step": 10, "rssi_dbm": -255.5}
+{"f": 2760000000, "tune_hz": 2760030000, "tune": -4, "text": "tune 2760030000\ntune: 2760030000 Hz result=-4\nCommand returned non-zero error code: 0xfffffffc (ERROR)\nlriq>  \nlriq>"}
+{"f": 103500000, "tune_hz": 103530000, "tune": -4, "text": "tune 103530000\ntune: 103530000 Hz result=-4\nCommand returned non-zero error code: 0xfffffffc (ERROR)\nlriq>  \nlriq>"}
+{"f": 103900000, "tune_hz": 103930000, "tune": -4, "text": "tune 103930000\ntune: 103930000 Hz result=-4\nCommand returned non-zero error code: 0xfffffffc (ERROR)\nlriq>  \nlriq>"}
+{"f": 2757000000, "tune_hz": 2757030000, "tune": 0, "capture": "lriq>  ", "pairs": 2508, "fs": 125400, "pwr_dbfs": -74.18, "floor_db": -49.18, "tones": [[11328, 14.7], [4409, 14.7], [11695, 14.3]], "gain_step": 10, "rssi_dbm": -255.5}
+{"f": 2758000000, "tune_hz": 2758030000, "tune": 0, "capture": "lriq>  ", "pairs": 2458, "fs": 122900, "pwr_dbfs": -74.22, "floor_db": -49.46, "tones": [[3541, 15.3], [-2100, 14.2], [-16383, 14.2]], "gain_step": 10, "rssi_dbm": -255.5}
+{"f": 2759000000, "tune_hz": 2759030000, "tune": 0, "capture": "lriq>  ", "err": "no data"}
+{"f": 2759500000, "tune_hz": 2759530000, "tune": 0, "capture": "lriq>  ", "err": "no data"}

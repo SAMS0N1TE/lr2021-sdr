@@ -1,0 +1,23 @@
+18:27:53 | tune: 155000000 Hz result=0
+18:27:56 | check: accepted=1499948 elapsed_us=3000055 peak=52 service_gap_us=99 flags=00 capture=0 recovery=0 rejected=0 result=PASS
+18:27:59 | check: accepted=1499924 elapsed_us=3000018 peak=52 service_gap_us=99 flags=00 capture=0 recovery=0 rejected=0 result=PASS
+18:28:02 | check: accepted=1499940 elapsed_us=3000040 peak=52 service_gap_us=99 flags=00 capture=0 recovery=0 rejected=0 result=PASS
+18:28:05 | check: accepted=1499940 elapsed_us=3000049 peak=52 service_gap_us=99 flags=00 capture=0 recovery=0 rejected=0 result=PASS
+18:28:08 | check: accepted=1499952 elapsed_us=3000061 peak=52 service_gap_us=99 flags=00 capture=0 recovery=0 rejected=0 result=PASS
+18:28:11 | check: accepted=1499948 elapsed_us=3000058 peak=52 service_gap_us=99 flags=00 capture=0 recovery=0 rejected=0 result=PASS
+18:28:14 | check: accepted=1499916 elapsed_us=3000003 peak=52 service_gap_us=99 flags=00 capture=0 recovery=0 rejected=0 result=PASS
+18:28:17 | check: accepted=1499936 elapsed_us=3000033 peak=52 service_gap_us=99 flags=00 capture=0 recovery=0 rejected=0 result=PASS
+18:28:21 | check: accepted=1499924 elapsed_us=3000008 peak=52 service_gap_us=99 flags=00 capture=0 recovery=0 rejected=0 result=PASS
+18:28:24 | check: accepted=1499940 elapsed_us=3000049 peak=52 service_gap_us=99 flags=00 capture=0 recovery=0 rejected=0 result=PASS
+18:28:24 | tune: 2440000000 Hz result=0
+18:28:27 | check: accepted=1499944 elapsed_us=3000056 peak=52 service_gap_us=99 flags=00 capture=0 recovery=0 rejected=0 result=PASS
+18:28:30 | check: accepted=1499948 elapsed_us=3000053 peak=52 service_gap_us=99 flags=00 capture=0 recovery=0 rejected=0 result=PASS
+18:28:33 | check: accepted=1499920 elapsed_us=3000025 peak=52 service_gap_us=99 flags=00 capture=0 recovery=0 rejected=0 result=PASS
+18:28:37 | check: accepted=1499932 elapsed_us=3000033 peak=52 service_gap_us=99 flags=00 capture=0 recovery=0 rejected=0 result=PASS
+18:28:40 | check: accepted=1499936 elapsed_us=3000033 peak=52 service_gap_us=99 flags=00 capture=0 recovery=0 rejected=0 result=PASS
+18:28:43 | check: accepted=1499936 elapsed_us=3000041 peak=52 service_gap_us=99 flags=00 capture=0 recovery=0 rejected=0 result=PASS
+18:28:46 | check: accepted=1499932 elapsed_us=3000028 peak=52 service_gap_us=99 flags=00 capture=0 recovery=0 rejected=0 result=PASS
+18:28:49 | check: accepted=1499928 elapsed_us=3000015 peak=52 service_gap_us=99 flags=00 capture=0 recovery=0 rejected=0 result=PASS
+18:28:52 | check: accepted=1499920 elapsed_us=3000006 peak=52 service_gap_us=99 flags=00 capture=0 recovery=0 rejected=0 result=PASS
+18:28:55 | check: accepted=1499952 elapsed_us=3000063 peak=52 service_gap_us=99 flags=00 capture=0 recovery=0 rejected=0 result=PASS
+18:28:55 | tune: 915000000 Hz result=0
