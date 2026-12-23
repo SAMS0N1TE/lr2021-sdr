@@ -32,6 +32,10 @@ sink, context, result)`. Existing APIs retain their 256-byte default. It checks
 the mapping and drains bounded chunks in the same way. Its caller must provide
 adequate stack for the local staging buffers and HAL calls.
 
+The packet FIFO without any relocation reads back as base 0x6140, size 0xE4: 228
+bytes. A receiver of large packets needs the big one for the same reason, see
+[packets](#packets).
+
 ## Final comparison
 
 The checked diagnostic ran at the live receiver's task priority with UI and
@@ -88,3 +92,32 @@ following screen snapshot had advanced to 150 accepted / zero rejected, with
 zero read errors and zero audio-buffer drops. These counters validate the
 older windowed capture path. It has been replaced in live reception by the
 continuous producer/consumer implementation described above.
+
+## Packets
+
+The ROM's own packet FIFO holds one large packet and a corner of the next. In
+continuous receive, a host that is late for one packet then loses two: the
+unread one and the one arriving behind it, which comes out damaged.
+
+Measured with an FLRC link of 192-byte fixed-length packets, about 790 a second,
+from another LR2021 a few metres away:
+
+| | ROM FIFO | 1000 bytes at 0x804400 |
+| --- | ---: | ---: |
+| Packets lost in 60 s | 10.5% | 0.4% |
+| Host core running the receive task | 100% | 83% |
+
+What it takes:
+
+- Set 0xF30028 to 0x804400 and 0xF30030 to 0x3E8 in standby, after the packet
+  type, modulation and calibration are set. CalibFE uses the same RAM.
+- On RxDone, read the FIFO level and take every whole packet that is there. Do
+  not clear the FIFO between packets: the start of the next one may be in it.
+- A damaged packet still takes its full length, so skip its bytes and go on.
+  Clear and start again only when the level reaches 1000 or a packet does not
+  begin where it should.
+- When less than one packet is left the host can sleep. Five packets fit, about
+  5 ms at this rate.
+
+This works for fixed-length packets. With variable lengths, GetRxPktLength only
+tells the length of the newest packet.
