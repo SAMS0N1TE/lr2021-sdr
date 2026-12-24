@@ -4,8 +4,11 @@
 
 First look at the Meshnology W16: an LR2021 RF module (W16-LR2021-MOD-V0.1)
 on Meshnology's ESP32-S3 board. All results come from one board, USB powered,
-indoors, with **no antenna on either LR2021 socket** (both are I-PEX MHF III;
-see [antennas](antenna.md)). Signal levels are relative. Nothing here is a
+indoors. For the measurements on this page there was **no antenna on either
+LR2021 socket** (both are I-PEX MHF III; see [antennas](antenna.md)). The later
+pages on [odd harmonics](../odd-harmonics/README.md) and
+[reception below 100 MHz](../below-100mhz/README.md) used the same board with
+antennas on both. Signal levels are relative. Nothing here is a
 calibrated sensitivity figure.
 
 Firmware: the console capture firmware from
@@ -26,7 +29,7 @@ pins below. For a radio on a PC, use the
 | On-chip programs (lr2021-re PRAM) | Load; `pram sweep` runs (1010 points, 104 MHz to 2.74 GHz) |
 | Sub-GHz receive floor | -105 to -118 dBm (chip RSSI) by band; 700 MHz LTE and S3 clock harmonics show through the open socket |
 | 2.4 GHz receive floor | About -124 dBm, flat. No LNA on this module; no Wi-Fi visible with the socket open |
-| Transmit | **Not tested** (no antenna fits either socket) |
+| Transmit | Works as a bench sender with antennas on: an unmodulated carrier at 915 and 2440 MHz and FLRC packets at 915 MHz, chip setting -9.5 to +8 dBm. Output power was not measured |
 
 ## Board
 
@@ -157,7 +160,7 @@ multiple tried from 1.6 to 2.48 GHz: 1600, 2400, 2432, 2464 and 2480 MHz,
 
 ## Not done
 
-- Transmit, at any power. Needs an MHF III antenna and a receiver.
+- Output power and harmonics in transmit, and any setting above +8 dBm.
 - TCXO voltage margin: only 1.8 V (Meshnology's value) was run.
 - Fixed-gain sensitivity (everything above ran on the chip's AGC).
 - The 870-960 MHz floor difference against the T-Beam.
