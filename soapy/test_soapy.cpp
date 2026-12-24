@@ -24,9 +24,9 @@ int main()
     CHECK(d && d->getDriverKey()=="lr2021" && d->getHardwareInfo()["backend"]=="sim");
     CHECK(d->getHardwareInfo()["rom"]=="1.24");
     auto fr=d->getFrequencyRange(SOAPY_SDR_RX,0);
-    CHECK(fr.size()==1 && fr[0].minimum()==84e6 && fr[0].maximum()==2740e6);
+    CHECK(fr.size()==1 && fr[0].minimum()==85e6 && fr[0].maximum()==2740e6);
     auto tfr=d->getFrequencyRange(SOAPY_SDR_TX,0);
-    CHECK(tfr[0].minimum()==100e6 && tfr[0].maximum()==2740e6);
+    CHECK(tfr[0].minimum()==104e6 && tfr[0].maximum()==2740e6);
     d->writeSetting("tx_checked","true");
     tfr=d->getFrequencyRange(SOAPY_SDR_TX,0);
     CHECK(tfr[0].minimum()==150e6 && tfr[0].maximum()==960e6);
@@ -36,7 +36,7 @@ int main()
     try { d->setSampleRate(SOAPY_SDR_RX,0,300000); } catch(const std::exception &) { threw=true; }
     CHECK(threw);
     threw=false;
-    try { d->setFrequency(SOAPY_SDR_RX,0,99e6); } catch(const std::exception &) { threw=true; }
+    try { d->setFrequency(SOAPY_SDR_RX,0,83.9e6); } catch(const std::exception &) { threw=true; }
     CHECK(threw);
     d->setFrequency(SOAPY_SDR_RX,0,433.92e6);
     d->setSampleRate(SOAPY_SDR_RX,0,250000);

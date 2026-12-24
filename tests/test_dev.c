@@ -183,6 +183,7 @@ int main(void)
     t.pairs=4321; t.rate_hz=4800; CHECK(lr2021_iq_tx_check(&t)); /* > 900 ms */
     t.pairs=4320; CHECK(!lr2021_iq_tx_check(&t));
     t.pairs=2000; t.repeats=17; CHECK(lr2021_iq_tx_check(&t)); t.repeats=1;
+    t.frequency_hz=103999999u; CHECK(lr2021_iq_tx_check(&t)); /* receive goes lower, transmit does not */
     t.frequency_hz=1000000000u; CHECK(lr2021_iq_tx_check(&t)); t.frequency_hz=915000000;
     t.power_half_db=21; CHECK(lr2021_iq_tx_check(&t)); t.power_half_db=-18;
     /* Default: only hardware limits, the rest reported as untested. */

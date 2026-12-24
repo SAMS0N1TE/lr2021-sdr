@@ -67,8 +67,8 @@ lock, the stream ended at once with `LR2021_IQ_DATA` and the next tuning worked.
 Two hundred rounds of stop, tune and start between 902 and 928 MHz also came
 through complete, the slowest in 107 ms.
 
-Transmit keeps the chip's own limit of 100 MHz. Nothing was sent for these tests
-and the low range is for receiving only.
+Transmit starts at 104 MHz, lower was not tested. The low range is for receiving
+only.
 
 ## Not measured
 

@@ -114,7 +114,7 @@ build/lr2021_bridge_sim --port 51021 --pattern tone --tone 433950000
 
 | Property | Value | Source |
 | --- | --- | --- |
-| Frequency | receive 85 MHz to 2740 MHz, transmit from 100 MHz; antenna `AUTO` picks LF below 1.5 GHz, HF above; `LF`/`HF` select a path | [receive range](../research/rx-range-and-gain/README.md) |
+| Frequency | receive 85 MHz to 2740 MHz, transmit from 104 MHz (lower was not tested); antenna `AUTO` picks LF below 1.5 GHz, HF above; `LF`/`HF` select a path | [receive range](../research/rx-range-and-gain/README.md) |
 | Source 2 rates | 125000, 250000, 500000 and 1000000 complex samples/s: 4 x LoRa BW 31.25, 62.5, 125 and 250 kHz | [protocol](protocol.md) |
 | Raw-route rates | sources 0 and 6: any output rate from 1000 to 4000000 samples/s; source 1: the input rate of its FSK filter code, for example 1000000 (code 25), 800000 (code 33) or 125000 (code 28) | [raw routes](#raw-receive-routes) |
 | Format | CS16 native (I low halfword, positive frequency above the tuned frequency), CF32 | |

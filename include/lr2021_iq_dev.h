@@ -24,6 +24,7 @@ extern "C" {
 #endif
 #define LR2021_IQ_ROM_MIN_HZ 100000000u       /* the lowest SetRfFrequency takes */
 #define LR2021_IQ_CAL_MIN_HZ 104000000u       /* the lowest cell CalibFE takes */
+#define LR2021_IQ_SEND_MIN_HZ 104000000u      /* transmit starts here, lower was not tested */
 #define LR2021_IQ_REG_SYNTH_STATUS 0xF40138u  /* bit 31: locked, only in receive */
 #define LR2021_IQ_REG_SYNTH_WORD 0xF40144u    /* MHz x 2^20 */
 #ifndef LR2021_IQ_MAX_HZ
