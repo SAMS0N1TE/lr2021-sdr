@@ -1,0 +1,11 @@
+gain_step,heard_at,sender_half_db_steps,line_dbfs,floor_dbfs_per_bin
+5,direct,16,-68.2,-127.6
+5,direct,0,-75.7,-129.1
+5,fifth,16,-82.7,-132.3
+5,fifth,0,-90.2,-132.4
+7,direct,16,-60.7,-121.1
+7,direct,0,-68.4,-125.6
+7,half,16,-95.9,-132.4
+7,third,16,-97.5,-132.0
+7,fifth,16,-74.4,-130.9
+7,fifth,0,-82.1,-130.8
