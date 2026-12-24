@@ -44,7 +44,7 @@ before starting an SDR program: only one program can hold the port.
 
 | | |
 | --- | --- |
-| Frequency | 100 MHz to 2.74 GHz (the library's range; HDSDR's ExtIO stops at 2.14 GHz) |
+| Frequency | 85 MHz to 2.74 GHz (the library's range; HDSDR's ExtIO stops at 2.14 GHz) |
 | Sample rates | 125,000 and 250,000 samples/s of 16-bit I/Q from source 2 |
 | Link | USB Serial/JTAG, the S3's own USB. At 250,000 samples/s use `format=cs12` (12-bit packing): 16-bit packing at that rate loses about 17% of the samples over this USB link. The ExtIO and the examples below set it |
 | Gain | steps 1 to 13, boost 1 to 7 at step 13, or the chip AGC |

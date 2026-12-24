@@ -9,7 +9,7 @@
 
 A LilyGO T-Beam 1W2 on a Windows PC, picked as the receiver in
 [HDSDR](https://www.hdsdr.de/): waterfall, AM, FM, SSB and recording, from
-100 MHz to 2.14 GHz. No SoapySDR, no server to run. Receive only.
+85 MHz to 2.14 GHz. No SoapySDR, no server to run. Receive only.
 
 ```mermaid
 flowchart LR
@@ -42,7 +42,7 @@ The driver finds the board by its USB ID, so there is no COM port to set.
 | Sample rate (**Bandwidth**, F6) | 250000 or 125000 samples/s |
 | **RF** gain button / MGC | levels 1 to 20: 1 to 13 are the chip's gain steps, 14 to 20 add its boost stage at step 13. Default 13 |
 | **AGC** list | *Chip AGC* hands gain to the LR2021; *Manual* goes back to the level |
-| LO | 100 MHz to 2.14 GHz |
+| LO | 85 MHz to 2.14 GHz |
 
 Tips:
 

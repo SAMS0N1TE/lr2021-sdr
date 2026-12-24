@@ -10,12 +10,22 @@ extern "C" {
  * It builds the lr2021_iq_hal used by the capture, stream and TX functions.
  * The Linux spidev backend, the ESP32-P4 firmware and the simulator use it.
  *
- * Measured limits (research/rx-range-and-gain): reception tracks 100 MHz to
- * 2740 MHz; IMG_CAL is still flagged near 100 MHz and PLL_LOCK above about
- * 2750 MHz. LF below 1.5 GHz and HF above is the automatic path choice. */
+ * Measured limits (research/rx-range-and-gain, research/below-100mhz):
+ * reception tracks 85 MHz to 2740 MHz, PLL_LOCK is flagged above about
+ * 2750 MHz. LF below 1.5 GHz and HF above is the automatic path choice.
+ * SetRfFrequency refuses anything under 100 MHz, so there the device layer
+ * asks for 100 MHz and writes the synthesizer's frequency word itself right
+ * before SetRx; receive() fails with LR2021_IQ_DATA if the lock bit stays 0. */
 #ifndef LR2021_IQ_MIN_HZ
-#define LR2021_IQ_MIN_HZ 100000000u
+#define LR2021_IQ_MIN_HZ 85000000u           /* every board measured so far locks here */
 #endif
+#ifndef LR2021_IQ_TRY_HZ
+#define LR2021_IQ_TRY_HZ 84000000u           /* accepted; one of two boards locks */
+#endif
+#define LR2021_IQ_ROM_MIN_HZ 100000000u       /* the lowest SetRfFrequency takes */
+#define LR2021_IQ_CAL_MIN_HZ 104000000u       /* the lowest cell CalibFE takes */
+#define LR2021_IQ_REG_SYNTH_STATUS 0xF40138u  /* bit 31: locked, only in receive */
+#define LR2021_IQ_REG_SYNTH_WORD 0xF40144u    /* MHz x 2^20 */
 #ifndef LR2021_IQ_MAX_HZ
 #define LR2021_IQ_MAX_HZ 2740000000u
 #endif
@@ -73,6 +83,7 @@ typedef struct {
     lr2021_iq_profile profile; /* reported by the snapshot hook */
     lr2021_iq_hal hal;
     uint16_t errors;           /* GetErrors after the last configuration */
+    uint32_t low_word;         /* lr2021_iq_low_word of the tuning in use */
     bool bus_owned;
     bool xtal_fallback;        /* TCXO asked for, none started: running on the crystal */
 } lr2021_iq_dev;
@@ -99,6 +110,11 @@ uint32_t lr2021_iq_correct_hz(uint32_t hz, int32_t ppb);
 /* "-37.2", "+3", "0": ppm with up to three decimals, into ppb. 0 or
  * LR2021_IQ_ARGUMENT (also outside +-LR2021_IQ_FREQ_PPB_MAX). */
 int lr2021_iq_parse_ppm(const char *, int32_t *ppb);
+
+/* The frequency word for a tuning under LR2021_IQ_ROM_MIN_HZ, 0 for any other.
+ * A HAL of your own writes it to LR2021_IQ_REG_SYNTH_WORD before each SetRx:
+ * SetRxPath puts the ROM's word back, SetRx keeps ours. */
+uint32_t lr2021_iq_low_word(uint32_t hz);
 
 /* Command helpers on any HAL. setup runs after a hardware reset: version check
  * (ROM 1.24 only), standby, ClearErrors, TCXO, LDO, fallback and Calibrate.

@@ -33,7 +33,7 @@ enum { extHw_Changed_SampleRate = 100, extHw_Changed_LO = 101, extHw_Changed_ATT
 typedef void (*extio_callback)(int cnt, int status, float iq_offset, void *iq);
 
 static const double rates[] = {125000.0, 250000.0};
-#define MIN_HZ 100000000L
+#define MIN_HZ 85000000L
 #define MAX_HZ 2140000000L               /* a long holds 2.147 GHz; the LF/HF paths cover this */
 
 static extio_callback callback;

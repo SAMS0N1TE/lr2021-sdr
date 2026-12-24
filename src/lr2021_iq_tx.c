@@ -38,7 +38,7 @@ uint32_t lr2021_iq_tx_untested(const lr2021_iq_tx *t)
 int lr2021_iq_tx_check(const lr2021_iq_tx *t)
 {
     if(!t || !t->samples || !t->pairs || !t->repeats || t->repeats>255 || !t->rate_hz ||
-       t->rate_hz>1000000u || t->pa>LR2021_IQ_PA_AUTO || t->frequency_hz<LR2021_IQ_MIN_HZ ||
+       t->rate_hz>1000000u || t->pa>LR2021_IQ_PA_AUTO || t->frequency_hz<LR2021_IQ_ROM_MIN_HZ ||
        t->frequency_hz>LR2021_IQ_MAX_HZ)return LR2021_IQ_ARGUMENT;
     uint64_t n=(uint64_t)t->pairs*t->repeats;
     bool hf=lr2021_iq_tx_pa(t);

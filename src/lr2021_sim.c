@@ -46,7 +46,7 @@ static double input_amplitude(const lr2021_sim *s)
 {
     if(s->pattern!=LR2021_SIM_TONE || s->mode!=RX || !rate(s))return 0;
     double offset=(double)s->tone_hz-(double)s->freq;
-    bool heard=s->freq>=100000000u && s->freq<=2740000000u && fabs(offset)<rate(s)/2.0;
+    bool heard=s->freq>=83700000u && s->freq<=2740000000u && fabs(offset)<rate(s)/2.0;
     return heard?s->tone_amplitude:0;
 }
 static unsigned agc_step(const lr2021_sim *s)
@@ -75,7 +75,7 @@ static void produce(lr2021_sim *s, uint64_t pair)
     else {
         double gain=pow(10.0,((double)agc_step(s)-13+(s->step>=12?s->boost*0.2:0))/20.0);
         double offset=(double)s->tone_hz-(double)s->freq, a=s->tone_amplitude*gain;
-        bool heard=s->freq>=100000000u && s->freq<=2740000000u && fabs(offset)<rate(s)/2.0;
+        bool heard=s->freq>=83700000u && s->freq<=2740000000u && fabs(offset)<rate(s)/2.0;
         if(!heard)a=0;
         s->phase+=6.283185307179586*offset/rate(s);
         if(s->phase>6.283185307179586)s->phase-=6.283185307179586;
@@ -161,7 +161,11 @@ static uint8_t execute(lr2021_sim *s, uint16_t op, const uint8_t *a, size_t n)
             s->errors|=LR2021_IQ_ERR_HF_XOSC|LR2021_IQ_ERR_PLL_LOCK;
         return OK;
     case 0x0121: case 0x0206: return n==1 ? OK : PERR;
-    case 0x0123: return n==6 && idle ? OK : FAIL;
+    case 0x0123:
+        if(n!=6 || !idle)return FAIL;
+        /* measured on ROM 1.24: every cell under 104 MHz is refused */
+        if(((((unsigned)a[0]<<8)|a[1])&0x7FFFu)<26) { s->errors|=LR2021_IQ_ERR_IMG_CAL; return FAIL; }
+        return OK;
     case 0x0128: s->mode=STBY; return OK;
     case 0x0105: {
         if(n!=11)return PERR;
@@ -171,6 +175,7 @@ static uint8_t execute(lr2021_sim *s, uint16_t op, const uint8_t *a, size_t n)
         else if(addr==0xF30030)s->rx_size=v;
         else if(addr==0xF3002C)s->tx_base=v&0x7FFF;
         else if(addr==0xF30034)s->tx_size=v;
+        else if(addr==LR2021_IQ_REG_SYNTH_WORD)s->freq=(uint32_t)(((uint64_t)v*1000000u+(1u<<19))>>20);
         return OK;
     }
     case 0x0106: {
@@ -178,6 +183,8 @@ static uint8_t execute(lr2021_sim *s, uint16_t op, const uint8_t *a, size_t n)
         uint32_t addr=((uint32_t)a[0]<<16)|((uint32_t)a[1]<<8)|a[2], v=0;
         if(addr==0xF30028)v=s->rx_base; else if(addr==0xF30030)v=s->rx_size;
         else if(addr==0xF3002C)v=s->tx_base; else if(addr==0xF30034)v=s->tx_size;
+        else if(addr==LR2021_IQ_REG_SYNTH_STATUS)
+            v=s->mode==RX && s->freq>=(s->no_low_lock?100000000u:83700000u) ? 0x80005500u : 0x5500u;
         else if(addr==0xF30154)v=((uint32_t)(s->mode==RX?agc_step(s):10u)<<20)|((uint32_t)s->step<<16);
         else if(addr==0xF3012C)v=(s->mode==RX?agc_value(s):0x1FFu)<<18;
         else if(addr==0xF301A8)v=(s->mode==RX?rssi_field(s):0x1FFu)<<18;
@@ -186,13 +193,17 @@ static uint8_t execute(lr2021_sim *s, uint16_t op, const uint8_t *a, size_t n)
     }
     case 0x0200:
         if(n!=4)return PERR;
-        s->freq=((uint32_t)a[0]<<24)|((uint32_t)a[1]<<16)|((uint32_t)a[2]<<8)|a[3];
-        if(s->freq<104000000u)s->errors|=LR2021_IQ_ERR_IMG_CAL;
+        {
+            const uint32_t hz=((uint32_t)a[0]<<24)|((uint32_t)a[1]<<16)|((uint32_t)a[2]<<8)|a[3];
+            if(hz<100000000u)return PERR; /* ROM 1.24 refuses it and changes nothing */
+            s->freq=s->rom_freq=hz;
+        }
         if(s->freq>2745000000u)s->errors|=LR2021_IQ_ERR_PLL_LOCK|LR2021_IQ_ERR_IMG_CAL;
         return OK;
     case 0x0201:
         if(n!=2 || a[0]>1 || a[1]>7)return PERR;
         if(s->mode==RX)return FAIL; /* measured on ROM 1.24: refused during RX */
+        s->freq=s->rom_freq; /* the ROM writes its own word back */
         s->path=a[0]; s->boost=a[1]; s->gain_writes++; return OK;
     case 0x0202: return n==3 ? OK : PERR;
     case 0x0203: return n==2 && (int8_t)a[0]>=-19 && (int8_t)a[0]<=44 ? OK : PERR;

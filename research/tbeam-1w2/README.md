@@ -17,7 +17,7 @@ which reaches 250 ksample/s with a two-speed bus.
 | Question | Result |
 | --- | --- |
 | Radio | LR2021, ROM 1.24, TCXO 3.0 V, `errors=0000` |
-| Tunes | **104 to 2750 MHz**. 103 MHz and 2756 MHz are refused |
+| Tunes | **104 to 2750 MHz** with the ROM's own tuning. 103 MHz and 2756 MHz are refused. [Down to 84 MHz](../below-100mhz/README.md) with the frequency word written by hand |
 | I/Q FIFO capture | 125 ksample/s, 10 of 10 three-second checks PASS at 155, 915 and 2440 MHz, no loss, service gap about 100 us |
 | Radio SPI clock | **16 MHz** stable. 20 MHz fails some 3 s checks, 26.67 MHz fails, and both then wedge the radio until a reboot |
 | On-chip programs (lr2021-re PRAM) | Load and verify (781 words). `pram sweep` runs; chip waterfall streams over USB |

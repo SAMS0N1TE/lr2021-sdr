@@ -43,6 +43,8 @@ typedef struct {
     uint8_t mode, cmd_status, packet_type, path, boost, step, lora_bw, route, route_code;
     uint32_t route_rate;
     uint16_t errors;
+    uint32_t rom_freq;          /* freq as SetRfFrequency left it; a word written by hand changes freq only */
+    bool no_low_lock;           /* the synthesizer never locks under 100 MHz */
     uint32_t irq, freq, rx_base, rx_size, tx_base, tx_size;
     uint8_t resp[256]; size_t resp_len; bool have_resp;
     uint8_t rx_fifo[1100]; unsigned rx_level; uint8_t rx_flags;

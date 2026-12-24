@@ -58,11 +58,23 @@ int main(void)
     CHECK(dev.profile.configured && dev.profile.fw_minor==24 && sim.lora_bw==2 && sim.step==13);
     CHECK(sim.freq==154785000 && sim.path==0 && !dev.errors);
 
-    /* Tuning limits: 100 MHz configures with IMG_CAL reported, 99 MHz and
-     * 2741 MHz are refused before touching the radio. */
+    /* Tuning limits: 100 MHz is the ROM's own tune, 83.99 MHz and 2741 MHz are
+     * refused before touching the radio. */
     rx.frequency_hz=100000000;
-    CHECK(!lr2021_iq_dev_configure(&dev,&rx) && dev.errors==LR2021_IQ_ERR_IMG_CAL);
-    rx.frequency_hz=99999999; CHECK(lr2021_iq_dev_configure(&dev,&rx)==LR2021_IQ_ARGUMENT);
+    CHECK(!lr2021_iq_dev_configure(&dev,&rx) && !dev.errors && !dev.low_word && sim.rom_freq==100000000);
+    rx.frequency_hz=83999999; CHECK(lr2021_iq_dev_configure(&dev,&rx)==LR2021_IQ_ARGUMENT);
+    /* Under 100 MHz: the word goes out after SetRxPath, right before SetRx. */
+    static const uint32_t low[]={84000000,88500000,95000000,99999999};
+    for(unsigned i=0;i<sizeof(low)/sizeof(low[0]);i++) {
+        rx.frequency_hz=low[i];
+        CHECK(!lr2021_iq_dev_configure(&dev,&rx) && !dev.errors && sim.freq==100000000);
+        CHECK(!dev.hal.receive(dev.hal.context) && sim.freq==low[i] && dev.profile.receiving);
+        CHECK(!dev.hal.standby(dev.hal.context));
+    }
+    /* No lock: an error, and the receiver is stopped. */
+    sim.no_low_lock=true;
+    CHECK(dev.hal.receive(dev.hal.context)==LR2021_IQ_DATA && !dev.profile.receiving);
+    sim.no_low_lock=false;
     rx.frequency_hz=2741000000u; CHECK(lr2021_iq_dev_configure(&dev,&rx)==LR2021_IQ_ARGUMENT);
     rx.frequency_hz=2740000000u;
     CHECK(!lr2021_iq_dev_configure(&dev,&rx) && sim.path==1 && !dev.errors);

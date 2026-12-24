@@ -11,6 +11,7 @@ Follow the measurements behind the features, or reproduce an experiment.
 | Raw receive commands and sample layout | [RX protocol](protocol.md) |
 | Sustained reception | [Live-streaming results](live-streaming.md) |
 | Tuning range, sample-rate ceiling, gain table, Bluetooth LE engine | [Receive range and gain](../research/rx-range-and-gain/README.md) |
+| Receiving from 85 to 100 MHz with the synthesizer word written by hand | [Below 100 MHz](../research/below-100mhz/README.md) |
 | GPS L1 and 2.4 GHz receive checks | [GNSS and 2.4 GHz](../research/gnss-wifi/README.md) |
 | Binary protocol checks on LakeShark's separate GPS module | [L76K](../research/l76k/README.md) |
 | LilyGO T-Beam 1W2: pins, RF switch, tuning edges, bus clock, receive floor | [T-Beam 1W2](../research/tbeam-1w2/README.md) |

@@ -120,7 +120,7 @@ big-endian value.
 
 | Command | Value | What the LR2021 does |
 | --- | --- | --- |
-| `0x01` frequency | Hz | retunes (stop, configure, start); anything the library accepts, 100 MHz to 2.74 GHz. A rejected frequency is logged and the previous one kept |
+| `0x01` frequency | Hz | retunes (stop, configure, start); anything the library accepts, 85 MHz to 2.74 GHz. A rejected frequency is logged and the previous one kept |
 | `0x02` sample rate | samples/s | snapped: below 187500 → 125000, otherwise 250000 (125000 only if the device lacks the 250k capability); logged when changed |
 | `0x03` gain mode | 0 auto, 1 manual | auto selects the chip AGC (gain step 0); manual restores the last manual level |
 | `0x04` gain | tenths of a dB | nearest R820T table value, then that row's level |

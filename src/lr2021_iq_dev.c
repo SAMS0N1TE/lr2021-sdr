@@ -22,7 +22,7 @@ unsigned lr2021_iq_path(uint32_t hz, unsigned path)
 { return path==LR2021_IQ_PATH_AUTO ? (hz>=LR2021_IQ_HF_HZ ? 1u : 0u) : path; }
 int lr2021_iq_rx_check(const lr2021_iq_rx *c)
 {
-    return c && c->frequency_hz>=LR2021_IQ_MIN_HZ && c->frequency_hz<=LR2021_IQ_MAX_HZ &&
+    return c && c->frequency_hz>=LR2021_IQ_TRY_HZ && c->frequency_hz<=LR2021_IQ_MAX_HZ &&
         c->route<=LR2021_IQ_ROUTE_RAW0B &&
         (c->route==LR2021_IQ_ROUTE_SOURCE1 ||
          (c->route && c->route!=LR2021_IQ_ROUTE_RAW0B ? c->rate_hz>=1000 && c->rate_hz<=4000000u
@@ -67,6 +67,9 @@ int lr2021_iq_parse_ppm(const char *s, int32_t *ppb)
     *ppb=neg?-v:v;
     return 0;
 }
+
+uint32_t lr2021_iq_low_word(uint32_t hz)
+{ return hz<LR2021_IQ_ROM_MIN_HZ ? (uint32_t)((((uint64_t)hz<<20)+500000u)/1000000u) : 0; }
 
 static int put(const lr2021_iq_hal *h, uint16_t op, const uint8_t *a, size_t n)
 { return h->write(h->context,op,a,n); }
@@ -115,7 +118,8 @@ int lr2021_iq_configure(const lr2021_iq_hal *h, const lr2021_iq_rx *c, uint16_t 
     int e=lr2021_iq_rx_check(c);
     if(e)return e;
     unsigned path=lr2021_iq_path(c->frequency_hz,c->path), hz=c->frequency_hz;
-    unsigned cell=(hz/4000000u)|(path?0x8000u:0);
+    unsigned cell=((hz<LR2021_IQ_CAL_MIN_HZ?LR2021_IQ_CAL_MIN_HZ:hz)/4000000u)|(path?0x8000u:0);
+    if(hz<LR2021_IQ_ROM_MIN_HZ)hz=LR2021_IQ_ROM_MIN_HZ; /* lr2021_iq_low_word does the rest */
     const uint8_t type=0, cal[6]={(uint8_t)(cell>>8),(uint8_t)cell,0,0,0,0};
     const uint8_t freq[4]={(uint8_t)(hz>>24),(uint8_t)(hz>>16),(uint8_t)(hz>>8),(uint8_t)hz};
     const uint8_t rxpath[2]={(uint8_t)path,c->boost}, step=c->gain_step;
@@ -219,7 +223,16 @@ static int standby(void *ctx)
 static int receive(void *ctx)
 {
     lr2021_iq_dev *d=ctx; const uint8_t a[3]={255,255,255};
-    int e=write_cmd(ctx,0x020C,a,3);
+    int e=d->low_word?write32(ctx,LR2021_IQ_REG_SYNTH_WORD,d->low_word):0;
+    if(!e)e=write_cmd(ctx,0x020C,a,3);
+    if(!e && d->low_word) {
+        uint32_t v=0;
+        for(unsigned i=0;!e && !(v>>31) && i<20;i++) {
+            if(i)d->bus.sleep_us(d->bus.context,100);
+            e=read32(ctx,LR2021_IQ_REG_SYNTH_STATUS,&v);
+        }
+        if(!(v>>31)) { (void)standby(ctx); if(!e)e=LR2021_IQ_DATA; }
+    }
     if(!e)d->profile.receiving=true;
     return e;
 }
@@ -264,6 +277,7 @@ static int configure(lr2021_iq_dev *d, const lr2021_iq_rx *c)
     d->profile.configured=false;
     lr2021_iq_rx tuned=*c;
     tuned.frequency_hz=lr2021_iq_correct_hz(c->frequency_hz,d->board.freq_ppb);
+    d->low_word=lr2021_iq_low_word(tuned.frequency_hz);
     int e=lr2021_iq_board_rfsw(&d->hal,&d->board);
     if(!e)e=lr2021_iq_configure(&d->hal,&tuned,&d->errors);
     if(!e) {

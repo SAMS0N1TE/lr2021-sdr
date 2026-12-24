@@ -18,7 +18,7 @@ pins below. For a radio on a PC, use the
 | Question | Result |
 | --- | --- |
 | Radio | LR2021, ROM 1.24, TCXO 1.8 V, `errors=0000`, `clock=tcxo` |
-| Tunes | **104.00 to 2758 MHz**. 103.98 MHz and 2760 MHz are refused; 2758.5 to 2759.5 MHz tune but 1 in 3 captures fails |
+| Tunes | **104.00 to 2758 MHz** with the ROM's own tuning ([below 100 MHz](../below-100mhz/README.md) needs the frequency word written by hand). 103.98 MHz and 2760 MHz are refused; 2758.5 to 2759.5 MHz tune but 1 in 3 captures fails |
 | I/Q FIFO capture | 125 ksample/s, 10 of 10 three-second checks PASS at 155, 915 and 2440 MHz, no loss, service gap about 100 us |
 | Radio SPI clock | **16 MHz** for commands. 20 MHz streams cleanly but a radio reset at 20 MHz fails; 26.67 MHz fails its end-of-capture recovery; 40 MHz is refused by the SPI driver |
 | Two-speed bus (commands 16 MHz, FIFO sessions 26.67 MHz) | 500 ksample/s IQ16 and 1 Msample/s IQ8 (both routes): 5 of 5 three-second checks PASS at 915 and 2440 MHz |

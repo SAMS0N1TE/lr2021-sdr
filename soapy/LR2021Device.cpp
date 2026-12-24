@@ -101,7 +101,8 @@ public:
     SoapySDR::RangeList getFrequencyRange(const int dir, const size_t) const override
     {
         if(dir==SOAPY_SDR_TX && checked)return {SoapySDR::Range(LR2021_IQ_TX_MIN_HZ,LR2021_IQ_TX_MAX_HZ)};
-        return {SoapySDR::Range(LR2021_IQ_MIN_HZ,LR2021_IQ_MAX_HZ)};
+        /* Below SetRfFrequency's own 100 MHz the chip only receives. */
+        return {SoapySDR::Range(dir==SOAPY_SDR_TX?LR2021_IQ_ROM_MIN_HZ:LR2021_IQ_MIN_HZ,LR2021_IQ_MAX_HZ)};
     }
     void setFrequency(const int dir, const size_t, const double f, const SoapySDR::Kwargs &) override
     {
