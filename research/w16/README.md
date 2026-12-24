@@ -161,4 +161,4 @@ multiple tried from 1.6 to 2.48 GHz: 1600, 2400, 2432, 2464 and 2480 MHz,
 - TCXO voltage margin: only 1.8 V (Meshnology's value) was run.
 - Fixed-gain sensitivity (everything above ran on the chip's AGC).
 - The 870-960 MHz floor difference against the T-Beam.
-- Wi-Fi TCP bridge and the binary bridge over USB.
+- Wi-Fi TCP bridge.

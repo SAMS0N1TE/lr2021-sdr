@@ -30,7 +30,7 @@ Pins, tuning edges and receive floor: [T-Beam 1W2 research](../research/tbeam-1w
 An ESP32-S3 board with an LR2021 module (1.8 V TCXO) and no RF switch, LNA or PA.
 Each band has its own I-PEX MHF III socket, which takes neither U.FL nor MHF4 plugs.
 The bridge firmware has a [W16 build](../firmware/esp32s3-tbeam1w2/README.md#meshnology-w16),
-compiled but not yet run on a board. Measurements and pins:
+tried on one board, receive only. Measurements and pins:
 [W16 research](../research/w16/README.md), [antennas](../research/w16/antenna.md).
 
 ## Ebyte E80-900M2212S evaluation kit

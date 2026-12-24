@@ -1,4 +1,10 @@
 menu "LR2021 capture board"
+config LRIQ_BOARD_NAME
+    string "Board name shown on the console"
+    default "T-Beam 1W2"
+config LRIQ_BOARD_ID
+    string "Board name in the bridge HELLO and the serial number"
+    default "tbeam1w2"
 config LRIQ_LILYGO
     bool "LilyGO T-Display-P4 XL9535 reset and antenna control"
     default y

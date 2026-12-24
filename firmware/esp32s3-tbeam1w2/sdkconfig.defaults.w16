@@ -1,0 +1,23 @@
+# Meshnology W16 (LR2021 module on its ESP32-S3 board: ESP32-S3R8, 16 MB flash,
+# 8 MB octal PSRAM). Goes on top of sdkconfig.defaults, see this folder's README.
+CONFIG_LRIQ_BOARD_NAME="Meshnology W16"
+CONFIG_LRIQ_BOARD_ID="w16"
+CONFIG_LRIQ_SCLK=12
+CONFIG_LRIQ_MOSI=10
+CONFIG_LRIQ_MISO=11
+CONFIG_LRIQ_CS=47
+CONFIG_LRIQ_BUSY=21
+CONFIG_LRIQ_RESET=39
+# DIO7 on GPIO42. DIO8 and DIO9 are radio outputs on GPIO40 and GPIO41: inputs here.
+CONFIG_LRIQ_IRQ=42
+CONFIG_LRIQ_IRQ_DIO=7
+# 32 MHz TCXO fed from the chip's VTCXO pin, 1.8 V.
+CONFIG_LRIQ_TCXO=y
+CONFIG_LRIQ_TCXO_VOLTAGE=2
+CONFIG_LRIQ_TCXO_TICKS=64000
+# No RF switch: each band has its own antenna socket.
+CONFIG_LRIQ_RFSW=n
+# No radio power switch and nothing else on the radio bus.
+CONFIG_LRIQ_PWR_EN=-1
+CONFIG_LRIQ_HOLD_HIGH=-1
+CONFIG_LRIQ_SPI_HZ=16000000

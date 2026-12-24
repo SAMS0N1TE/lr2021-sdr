@@ -2,8 +2,9 @@
 
     python tools/package_firmware.py              ESP32-P4 bridge (firmware/esp32p4)
     python tools/package_firmware.py tbeam1w2     T-Beam 1W2 bridge (firmware/esp32s3-tbeam1w2)
+    python tools/package_firmware.py w16          Meshnology W16 bridge (same folder, build-w16)
 
-For tbeam1w2, run `idf.py merge-bin` first: the zip then carries the single
+For the last two, run `idf.py merge-bin` first: the zip then carries the single
 image that a browser flasher writes at 0x0."""
 import hashlib
 import os
@@ -18,14 +19,14 @@ if target == "esp32p4":
     build = fw / "build"
     files = {"lr2021_capture.bin": build / "lr2021_capture.bin"}
     out = build / "lr2021-sdr-esp32p4.zip"
-elif target == "tbeam1w2":
+elif target in ("tbeam1w2", "w16"):
     fw = root / "firmware/esp32s3-tbeam1w2"
-    build = fw / "build"
-    files = {"lr2021-sdr-tbeam1w2-full.bin": build / "merged-binary.bin",
-             "lr2021-sdr-tbeam1w2.bin": build / "lr2021-sdr-tbeam1w2.bin"}
-    out = build / "lr2021-sdr-tbeam1w2.zip"
+    build = fw / ("build" if target == "tbeam1w2" else "build-w16")
+    files = {f"lr2021-sdr-{target}-full.bin": build / "merged-binary.bin",
+             f"lr2021-sdr-{target}.bin": build / "lr2021-sdr-tbeam1w2.bin"}
+    out = build / f"lr2021-sdr-{target}.zip"
 else:
-    sys.exit("usage: package_firmware.py [esp32p4|tbeam1w2]")
+    sys.exit("usage: package_firmware.py [esp32p4|tbeam1w2|w16]")
 files.update({
     "bootloader.bin": build / "bootloader/bootloader.bin",
     "partition-table.bin": build / "partition_table/partition-table.bin",

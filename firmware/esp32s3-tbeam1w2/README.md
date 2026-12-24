@@ -75,6 +75,30 @@ python tools/package_firmware.py tbeam1w2
 `build/merged-binary.bin` is the full image (0x0); the zip in `build/` holds it
 with the separate bootloader, partition table and app.
 
+## Meshnology W16
+
+The same firmware runs the LR2021 module on Meshnology's W16 board, with its own
+pins and settings on top of the defaults:
+
+```bash
+idf.py -C firmware/esp32s3-tbeam1w2 -B firmware/esp32s3-tbeam1w2/build-w16 \
+  -DSDKCONFIG=build-w16/sdkconfig -DIDF_TARGET=esp32s3 \
+  -DSDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.defaults.w16" build merge-bin
+python tools/package_firmware.py w16
+```
+
+Use the W16 image only on a W16 and the T-Beam image only on a T-Beam: the T-Beam
+build drives GPIO 40 high for its radio supply, which is an output of the W16's
+radio. Pins and clocks are from [measurements on one
+board](../../research/w16/README.md).
+
+Tried on that board (LR2021 ROM 1.24), every sample arrived: 125,000 samples/s
+with 16-bit I/Q for 20 s and 250,000 samples/s with 12-bit packing for 20 s at
+915 MHz, then 250,000 samples/s for 10 s at 2440 MHz.
+
+The W16 has a separate socket for each band, both I-PEX MHF III, which takes
+neither U.FL nor MHF4 plugs. See [W16 antennas](../../research/w16/antenna.md).
+
 ## Hardware notes
 
 - ESP32-S3, 16 MB flash, 8 MB octal PSRAM; LR2021 in the XY16E3A module with a

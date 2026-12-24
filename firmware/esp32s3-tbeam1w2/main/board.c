@@ -119,7 +119,7 @@ int board_load(void)
         /* The defaults are this board, so the radio still starts. NVS is
          * left as it is (never erased): a board switched over from a firmware
          * with another partition layout keeps its data for the way back. */
-        printf("board: NVS unavailable (%d); running on the built-in T-Beam 1W2 profile\n",e);
+        printf("board: NVS unavailable (%d); running on the built-in " CONFIG_LRIQ_BOARD_NAME " profile\n",e);
         for(int i=0;i<BOARD_RADIOS;i++) if(present(i)) status[i]=0;
         return 0;
     }

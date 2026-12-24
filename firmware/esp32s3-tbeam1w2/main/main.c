@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: MIT */
-/* LR2021 SDR bridge for the LilyGO T-Beam 1W2 (ESP32-S3 + LR2021).
+/* LR2021 SDR bridge for the LilyGO T-Beam 1W2 (ESP32-S3 + LR2021), and with
+ * sdkconfig.defaults.w16 for the Meshnology W16.
  *
  * Serves the bridge protocol (docs/bridge-protocol.md) on the S3's native USB
  * (USB Serial/JTAG), so the host client, lr2021_tcp (rtl_tcp) and
@@ -133,7 +134,7 @@ static int bridge_init(void)
     }
     uint8_t mac[6] = {0};
     esp_efuse_mac_get_default(mac);
-    snprintf(board_id, sizeof(board_id), "tbeam1w2-%02x%02x%02x%02x%02x%02x",
+    snprintf(board_id, sizeof(board_id), CONFIG_LRIQ_BOARD_ID "-%02x%02x%02x%02x%02x%02x",
              mac[0], mac[1], mac[2], mac[3], mac[4], mac[5]);
     /* The radio worker busy-polls the FIFO on core 1, where nothing else runs. */
     if(xTaskCreatePinnedToCore(worker, "lrb_radio", 8192, NULL, configMAX_PRIORITIES - 2, &worker_task, 1) != pdPASS)
@@ -153,7 +154,7 @@ static int bridge_session(void)
         .rom_minor=(uint8_t)d->profile.fw_minor,
         .caps=LR2021_BRIDGE_CAP_RX|LR2021_BRIDGE_CAP_LIVE_GAIN|LR2021_BRIDGE_CAP_RATE_250K|
               LR2021_BRIDGE_CAP_CS12|LR2021_BRIDGE_CAP_RAW_ROUTES|LR2021_BRIDGE_CAP_GAIN_READBACK,
-        .name="lr2021-sdr tbeam1w2 " FW_VERSION, .id=board_id};
+        .name="lr2021-sdr " CONFIG_LRIQ_BOARD_ID " " FW_VERSION, .id=board_id};
     int e = lr2021_bridge_server_init(&server, &io, &radio, NULL, 0);
     if(!e) e = lr2021_bridge_server_tune(&server, 1020, 4096);
     if(!e) e = lr2021_bridge_server_gain_every(&server, 64);
@@ -204,7 +205,7 @@ static void run_line(char *line)
     if(!strcmp(argv[0], "bridge")) bridge_command();
     else if(!strcmp(argv[0], "info")) { if(radio_ready()) radio_info(); else puts("radio: not ready"); }
     else if(!strcmp(argv[0], "hello") || !strcmp(argv[0], "version"))
-        printf("sdr1w2 %s: LR2021 SDR bridge for the T-Beam 1W2, receive only; radio %s\n",
+        printf("sdr1w2 %s: LR2021 SDR bridge for the " CONFIG_LRIQ_BOARD_NAME ", receive only; radio %s\n",
                FW_VERSION, radio_ready() ? "ready" : "not ready");
     else if(!strcmp(argv[0], "help"))
         puts("commands: info | hello | bridge (binary bridge until BYE; the host client sends it)");
@@ -227,8 +228,9 @@ static void console(void)
     }
 }
 
-/* GPIO40 powers the radio module and its PA supply; GPIO10 (SD CS, no
- * pull-up) must stay high or the card answers on the radio bus. */
+/* T-Beam 1W2: GPIO40 powers the radio module and its PA supply; GPIO10 (SD CS,
+ * no pull-up) must stay high or the card answers on the radio bus. The W16 has
+ * neither, and its GPIO40 is a radio output. */
 static void board_power(void)
 {
 #if CONFIG_LRIQ_HOLD_HIGH >= 0
@@ -262,6 +264,6 @@ void app_main(void)
         /* FIFO sessions at 26.67 MHz once the TCXO runs; commands stay at 16. */
         radio_set_session_hz(26666666);
     }
-    printf("sdr1w2 %s: LR2021 SDR bridge, T-Beam 1W2, receive only; radio init=%d\n", FW_VERSION, e);
+    printf("sdr1w2 %s: LR2021 SDR bridge, " CONFIG_LRIQ_BOARD_NAME ", receive only; radio init=%d\n", FW_VERSION, e);
     console();
 }
