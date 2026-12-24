@@ -15,6 +15,7 @@ Follow the measurements behind the features, or reproduce an experiment.
 | Binary protocol checks on LakeShark's separate GPS module | [L76K](../research/l76k/README.md) |
 | LilyGO T-Beam 1W2: pins, RF switch, tuning edges, bus clock, receive floor | [T-Beam 1W2](../research/tbeam-1w2/README.md) |
 | Meshnology W16: pins, bus clock, FIFO rates, receive floor, antenna sockets | [W16](../research/w16/README.md) |
+| Hearing a signal at five times the tuning, 14 dB down, and what is left above 2.75 GHz | [Odd harmonics](../research/odd-harmonics/README.md) |
 | The same tests on the SX1262, for comparison | [SX1262 range](../research/sx1262-range/README.md) |
 | Captured P25 call and replay | [Voice capture](voice-capture.md) |
 | Finding the amplitude-preserving transmit path | [TX discovery](tx-discovery.md) |

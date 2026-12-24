@@ -1,0 +1,107 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 428" font-family="Segoe UI, Arial, sans-serif">
+<rect width="920" height="428" fill="#fcfcfb"/>
+<text x="74" y="30" font-size="19" font-weight="600" fill="#0b0b0b">2.4 GHz heard directly, and with the receiver tuned to a fifth of it</text>
+<text x="74" y="52" font-size="13" fill="#52514e">Bars from the median to the strongest reading at each step, high-frequency input, chip RSSI in dBm</text>
+<line x1="74" x2="896" y1="206.0" y2="206.0" stroke="#e1e0d9"/>
+<text x="66" y="210.0" font-size="12" text-anchor="end" fill="#898781">-120</text>
+<line x1="74" x2="896" y1="164.0" y2="164.0" stroke="#e1e0d9"/>
+<text x="66" y="168.0" font-size="12" text-anchor="end" fill="#898781">-90</text>
+<line x1="74" x2="896" y1="122.0" y2="122.0" stroke="#e1e0d9"/>
+<text x="66" y="126.0" font-size="12" text-anchor="end" fill="#898781">-60</text>
+<text x="74" y="90" font-size="13" font-weight="600" fill="#0b0b0b">Tuned to 2402 to 2482 MHz</text>
+<rect x="120.9" y="116.4" width="9.0" height="64.4" rx="1.5" fill="#2a78d6"/>
+<rect x="138.0" y="114.3" width="9.0" height="64.4" rx="1.5" fill="#2a78d6"/>
+<rect x="155.1" y="130.4" width="9.0" height="41.7" rx="1.5" fill="#2a78d6"/>
+<rect x="172.2" y="129.0" width="9.0" height="40.3" rx="1.5" fill="#2a78d6"/>
+<rect x="189.4" y="122.0" width="9.0" height="46.9" rx="1.5" fill="#2a78d6"/>
+<rect x="206.5" y="132.5" width="9.0" height="44.8" rx="1.5" fill="#2a78d6"/>
+<rect x="223.6" y="125.5" width="9.0" height="40.2" rx="1.5" fill="#2a78d6"/>
+<rect x="240.8" y="128.3" width="9.0" height="39.2" rx="1.5" fill="#2a78d6"/>
+<rect x="257.9" y="122.0" width="9.0" height="49.7" rx="1.5" fill="#2a78d6"/>
+<rect x="275.0" y="147.9" width="9.0" height="32.6" rx="1.5" fill="#2a78d6"/>
+<rect x="292.1" y="133.9" width="9.0" height="50.4" rx="1.5" fill="#2a78d6"/>
+<rect x="309.2" y="143.7" width="9.0" height="43.4" rx="1.5" fill="#2a78d6"/>
+<rect x="326.4" y="142.3" width="9.0" height="39.9" rx="1.5" fill="#2a78d6"/>
+<rect x="343.5" y="139.5" width="9.0" height="43.4" rx="1.5" fill="#2a78d6"/>
+<rect x="360.6" y="135.3" width="9.0" height="45.5" rx="1.5" fill="#2a78d6"/>
+<rect x="377.8" y="116.4" width="9.0" height="60.9" rx="1.5" fill="#2a78d6"/>
+<rect x="394.9" y="110.8" width="9.0" height="64.1" rx="1.5" fill="#2a78d6"/>
+<rect x="412.0" y="100.3" width="9.0" height="71.0" rx="1.5" fill="#2a78d6"/>
+<rect x="429.1" y="103.8" width="9.0" height="68.6" rx="1.5" fill="#2a78d6"/>
+<rect x="446.2" y="107.3" width="9.0" height="66.8" rx="1.5" fill="#2a78d6"/>
+<rect x="463.4" y="105.9" width="9.0" height="70.7" rx="1.5" fill="#2a78d6"/>
+<rect x="480.5" y="126.9" width="9.0" height="58.8" rx="1.5" fill="#2a78d6"/>
+<rect x="497.6" y="134.6" width="9.0" height="52.1" rx="1.5" fill="#2a78d6"/>
+<rect x="514.8" y="154.9" width="9.0" height="37.1" rx="1.5" fill="#2a78d6"/>
+<rect x="531.9" y="149.3" width="9.0" height="39.2" rx="1.5" fill="#2a78d6"/>
+<rect x="549.0" y="145.1" width="9.0" height="43.4" rx="1.5" fill="#2a78d6"/>
+<rect x="566.1" y="152.1" width="9.0" height="30.8" rx="1.5" fill="#2a78d6"/>
+<rect x="583.2" y="136.7" width="9.0" height="36.4" rx="1.5" fill="#2a78d6"/>
+<rect x="600.4" y="140.2" width="9.0" height="26.9" rx="1.5" fill="#2a78d6"/>
+<rect x="617.5" y="119.9" width="9.0" height="42.0" rx="1.5" fill="#2a78d6"/>
+<rect x="634.6" y="134.6" width="9.0" height="31.5" rx="1.5" fill="#2a78d6"/>
+<rect x="651.8" y="133.2" width="9.0" height="26.6" rx="1.5" fill="#2a78d6"/>
+<rect x="668.9" y="138.1" width="9.0" height="21.4" rx="1.5" fill="#2a78d6"/>
+<rect x="686.0" y="126.9" width="9.0" height="40.6" rx="1.5" fill="#2a78d6"/>
+<rect x="703.1" y="157.7" width="9.0" height="25.2" rx="1.5" fill="#2a78d6"/>
+<rect x="720.2" y="157.0" width="9.0" height="33.6" rx="1.5" fill="#2a78d6"/>
+<rect x="737.4" y="142.3" width="9.0" height="56.7" rx="1.5" fill="#2a78d6"/>
+<rect x="754.5" y="153.5" width="9.0" height="42.0" rx="1.5" fill="#2a78d6"/>
+<rect x="771.6" y="150.0" width="9.0" height="47.6" rx="1.5" fill="#2a78d6"/>
+<rect x="788.8" y="119.9" width="9.0" height="69.6" rx="1.5" fill="#2a78d6"/>
+<rect x="805.9" y="145.1" width="9.0" height="54.6" rx="1.5" fill="#2a78d6"/>
+<line x1="74" x2="896" y1="358.0" y2="358.0" stroke="#e1e0d9"/>
+<text x="66" y="362.0" font-size="12" text-anchor="end" fill="#898781">-120</text>
+<line x1="74" x2="896" y1="316.0" y2="316.0" stroke="#e1e0d9"/>
+<text x="66" y="320.0" font-size="12" text-anchor="end" fill="#898781">-90</text>
+<line x1="74" x2="896" y1="274.0" y2="274.0" stroke="#e1e0d9"/>
+<text x="66" y="278.0" font-size="12" text-anchor="end" fill="#898781">-60</text>
+<text x="74" y="242" font-size="13" font-weight="600" fill="#0b0b0b">Tuned to 480 to 498 MHz (a fifth)</text>
+<rect x="103.8" y="292.9" width="9.0" height="43.4" rx="1.5" fill="#eb6834"/>
+<rect x="125.2" y="301.3" width="9.0" height="40.2" rx="1.5" fill="#eb6834"/>
+<rect x="146.6" y="297.1" width="9.0" height="58.1" rx="1.5" fill="#eb6834"/>
+<rect x="168.0" y="316.7" width="9.0" height="30.1" rx="1.5" fill="#eb6834"/>
+<rect x="189.4" y="303.4" width="9.0" height="35.0" rx="1.5" fill="#eb6834"/>
+<rect x="210.8" y="288.7" width="9.0" height="48.6" rx="1.5" fill="#eb6834"/>
+<rect x="232.2" y="290.1" width="9.0" height="47.6" rx="1.5" fill="#eb6834"/>
+<rect x="253.6" y="288.7" width="9.0" height="44.8" rx="1.5" fill="#eb6834"/>
+<rect x="275.0" y="304.1" width="9.0" height="37.8" rx="1.5" fill="#eb6834"/>
+<rect x="296.4" y="306.9" width="9.0" height="42.0" rx="1.5" fill="#eb6834"/>
+<rect x="317.8" y="305.5" width="9.0" height="46.9" rx="1.5" fill="#eb6834"/>
+<rect x="339.2" y="321.6" width="9.0" height="35.0" rx="1.5" fill="#eb6834"/>
+<rect x="360.6" y="301.3" width="9.0" height="53.2" rx="1.5" fill="#eb6834"/>
+<rect x="382.0" y="295.7" width="9.0" height="56.0" rx="1.5" fill="#eb6834"/>
+<rect x="403.4" y="292.9" width="9.0" height="54.6" rx="1.5" fill="#eb6834"/>
+<rect x="424.8" y="263.5" width="9.0" height="79.4" rx="1.5" fill="#eb6834"/>
+<rect x="446.2" y="263.5" width="9.0" height="81.9" rx="1.5" fill="#eb6834"/>
+<rect x="467.7" y="265.6" width="9.0" height="78.4" rx="1.5" fill="#eb6834"/>
+<rect x="489.1" y="274.7" width="9.0" height="74.2" rx="1.5" fill="#eb6834"/>
+<rect x="510.5" y="304.1" width="9.0" height="50.4" rx="1.5" fill="#eb6834"/>
+<rect x="531.9" y="309.7" width="9.0" height="46.2" rx="1.5" fill="#eb6834"/>
+<rect x="553.3" y="313.9" width="9.0" height="45.5" rx="1.5" fill="#eb6834"/>
+<rect x="574.7" y="318.1" width="9.0" height="37.8" rx="1.5" fill="#eb6834"/>
+<rect x="596.1" y="325.1" width="9.0" height="19.6" rx="1.5" fill="#eb6834"/>
+<rect x="617.5" y="317.4" width="9.0" height="21.7" rx="1.5" fill="#eb6834"/>
+<rect x="638.9" y="306.9" width="9.0" height="25.6" rx="1.5" fill="#eb6834"/>
+<rect x="660.3" y="306.2" width="9.0" height="26.9" rx="1.5" fill="#eb6834"/>
+<rect x="681.7" y="294.3" width="9.0" height="35.0" rx="1.5" fill="#eb6834"/>
+<rect x="703.1" y="294.3" width="9.0" height="40.2" rx="1.5" fill="#eb6834"/>
+<rect x="724.5" y="294.3" width="9.0" height="53.2" rx="1.5" fill="#eb6834"/>
+<rect x="745.9" y="316.7" width="9.0" height="35.7" rx="1.5" fill="#eb6834"/>
+<rect x="767.3" y="330.7" width="9.0" height="29.4" rx="1.5" fill="#eb6834"/>
+<rect x="788.8" y="334.2" width="9.0" height="26.6" rx="1.5" fill="#eb6834"/>
+<rect x="810.2" y="290.1" width="9.0" height="67.9" rx="1.5" fill="#eb6834"/>
+<rect x="831.6" y="316.0" width="9.0" height="45.5" rx="1.5" fill="#eb6834"/>
+<rect x="853.0" y="324.4" width="9.0" height="36.4" rx="1.5" fill="#eb6834"/>
+<rect x="874.4" y="322.3" width="9.0" height="39.2" rx="1.5" fill="#eb6834"/>
+<text x="108.2" y="390" font-size="12" text-anchor="middle" fill="#898781">2400</text>
+<text x="193.9" y="390" font-size="12" text-anchor="middle" fill="#898781">2410</text>
+<text x="279.5" y="390" font-size="12" text-anchor="middle" fill="#898781">2420</text>
+<text x="365.1" y="390" font-size="12" text-anchor="middle" fill="#898781">2430</text>
+<text x="450.8" y="390" font-size="12" text-anchor="middle" fill="#898781">2440</text>
+<text x="536.4" y="390" font-size="12" text-anchor="middle" fill="#898781">2450</text>
+<text x="622.0" y="390" font-size="12" text-anchor="middle" fill="#898781">2460</text>
+<text x="707.6" y="390" font-size="12" text-anchor="middle" fill="#898781">2470</text>
+<text x="793.2" y="390" font-size="12" text-anchor="middle" fill="#898781">2480</text>
+<text x="878.9" y="390" font-size="12" text-anchor="middle" fill="#898781">2490</text>
+<text x="485.0" y="410" font-size="13" text-anchor="middle" fill="#52514e">Frequency of the signal in MHz (5 times the tuning in the lower panel)</text></svg>
