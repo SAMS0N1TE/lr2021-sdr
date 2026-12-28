@@ -8,7 +8,7 @@
 
 > **Now MIT licensed.** Fork it, modify it, or build it into your own products, just keep the copyright notice. See [LICENSE](LICENSE).
 
-**A LoRa chip that tunes continuously from 100 MHz to 2.74 GHz and streams raw I/Q at up to 800 kSPS.**
+**A LoRa chip that tunes from 85 MHz to 2.74 GHz and streams raw I/Q at up to 800 kSPS.**
 
 Decode P25 voice, pagers, FM, and Bluetooth LE or transmit custom waveforms straight from a Semtech LR2021, either standalone on a handheld with no external dongle or over USB/Wi-Fi as a standard SoapySDR device.
 
@@ -29,7 +29,8 @@ Decode P25 voice, pagers, FM, and Bluetooth LE or transmit custom waveforms stra
     <td valign="middle">
 
 Plug the board into a PC and pick it as the receiver in HDSDR: 100 MHz to
-2.14 GHz, 16-bit I/Q at 250,000 samples/s. Receive only.
+2.14 GHz, 16-bit I/Q at 250,000 samples/s. Receive only. The v0.4.0 downloads start
+at 100 MHz, and a build from the current source starts at 85 MHz.
 
 1. Flash [**lr2021-sdr-tbeam1w2-full.bin**](https://github.com/SAMS0N1TE/lr2021-sdr/releases/download/v0.4.0/lr2021-sdr-tbeam1w2-full.bin) at `0x0`, from the browser with [esptool-js](https://espressif.github.io/esptool-js/).
 2. Copy [**ExtIO_LR2021.dll**](https://github.com/SAMS0N1TE/lr2021-sdr/releases/download/v0.4.0/ExtIO_LR2021.dll) next to `HDSDR.exe`.
@@ -43,6 +44,9 @@ Plug the board into a PC and pick it as the receiver in HDSDR: 100 MHz to
 
 ## New findings
 
+- **The whole FM broadcast band:** The chip's own tuning command refuses anything under 100 MHz, but its synthesizer goes lower when the frequency word is written by hand. A T-Beam 1W2 locks down to 83.7 MHz and a Meshnology W16 down to 84.7 MHz, and the library now does this by itself from 85 MHz. [Below 100 MHz](research/below-100mhz/README.md)
+- **2.4 GHz through the fifth harmonic:** Tuned near 488 MHz on its high-frequency input, the LR2021 hears a 2440 MHz carrier about 14 dB weaker than when tuned there directly. [Odd harmonics](research/odd-harmonics/README.md)
+- **Meshnology W16 support:** The ESP32-S3 bridge firmware has a W16 build, and the board's pins, bus clock, sample rates and receive floor are written up. [W16](research/w16/README.md) / [Firmware](firmware/esp32s3-tbeam1w2/README.md#meshnology-w16)
 - **Bidirectional FLRC with an SX1262:** The LR2021's FLRC modem talks cleanly to an SX1262 running plain 260 kbit/s FSK, passing 1,600/1,600 uncoded frames each way and 450/450 coded frames per rate (1/2, 3/4, and 2/3) into the LR2021. FLRC turned out to be a standard K=7 convolutional code with MSK precoding, implemented in [`tools/lr2021_flrc_fsk.py`](tools/lr2021_flrc_fsk.py). [FLRC with an SX1262](research/flrc-over-fsk/README.md)
 - **124 hops/s frequency hopping:** Writing the synthesizer word directly retunes the transmitter in about 9 µs on air, even mid-preamble. A 25-channel link across 903 to 927 MHz delivered 15,987 of 16,000 frames. [Hopping](research/live-tx-rx/README.md#fast-frequency-hopping)
 - **Stock-compatible BLE LE Coded advertising:** Building S=8 and S=2 packets on the host and pushing them through the generic 2-GFSK modem produces advertising a stock ESP32-C6 scanner picks up (unlike the chip's native LE Coded TX, which wasn't heard). [LE Coded](research/live-tx-rx/README.md#le-coded-advertising)
@@ -51,7 +55,7 @@ Plug the board into a PC and pick it as the receiver in HDSDR: 100 MHz to
 
 | | |
 | --- | --- |
-| **100 MHz to 2.74 GHz** | Continuous receive well past the datasheet's 150 to 960 MHz and 1.5 to 2.5 GHz bands, covering airband, the top of broadcast FM, and 2.5 to 2.7 GHz. |
+| **85 MHz to 2.74 GHz** | Receive well past the datasheet's 150 to 960 MHz and 1.5 to 2.5 GHz bands, covering all of broadcast FM, airband, and 2.5 to 2.7 GHz. |
 | **Up to 800 kSPS over Wi-Fi** | Lossless streaming to a host computer at up to 500 kSPS (16-bit I/Q) and 576 or 800 kSPS (8-bit I/Q). |
 | **SoapySDR on Linux and macOS** | `driver=lr2021` for GNU Radio, SDR++, and other SoapySDR apps with timestamps, live gain, retuning, and transmit bursts, plus Rust crates. |
 | **Transmit** | Immediate or microsecond-timed bursts via SoapySDR `writeStream`, verified on independent receivers at 433.92 and 915 MHz (P25 test bursts, custom waveforms, and remote replays). |
@@ -64,9 +68,9 @@ Plug the board into a PC and pick it as the receiver in HDSDR: 100 MHz to
 
 [![Tone over noise floor from 40 MHz to 3.8 GHz on both inputs](docs/images/rx-tuning-range.svg)](research/rx-range-and-gain/README.md)
 
-*Every dot is a verified signal that tracked receiver retuning; shaded regions mark the bands specified in the datasheet.*
+*Every dot is a verified signal that tracked receiver retuning; shaded regions mark the bands specified in the datasheet. This sweep used the chip's own tuning command, which stops at 100 MHz.*
 
-All measurements below were taken on a single LilyGO T-Display-P4 LR2021 board, so exact usable range will vary with a given module's RF front end. The bridge firmware drives the SPI bus directly through the ESP32-P4's registers at 26.67 MHz and drains the FIFO in chunks of up to 1,020 bytes. See the [GNSS and 2.4 GHz](research/gnss-wifi/README.md) and [L76K](research/l76k/README.md) notes for the satellite and GPS-module tests.
+Unless a section names another board, the measurements below come from a single LilyGO T-Display-P4 LR2021, so exact usable range will vary with a given module's RF front end. The bridge firmware drives the SPI bus directly through the ESP32-P4's registers at 26.67 MHz and drains the FIFO in chunks of up to 1,020 bytes. See the [GNSS and 2.4 GHz](research/gnss-wifi/README.md) and [L76K](research/l76k/README.md) notes for the satellite and GPS-module tests.
 
 ## How it works
 
@@ -106,7 +110,7 @@ Tested against **LR2021 ROM 1.24**. See [hardware and setup](docs/hardware.md) f
 
 ## Use it as an SDR on a computer
 
-The SoapySDR module (`driver=lr2021`) and Rust crates expose the LR2021 as a normal SDR on Linux and macOS across 100 MHz to 2.74 GHz, supporting 16-bit I/Q from 125 to 500 kSPS, 8-bit I/Q from the chip's auxiliary sources up to 800 kSPS, manual gain or chip AGC, sample timestamps, and half-duplex transmit bursts through `writeStream` via the `0x0293` path. You can connect over USB serial or Wi-Fi through the ESP32-P4 bridge firmware, wire it straight to a Linux host's SPI and GPIO lines, or test against the built-in simulator without hardware.
+The SoapySDR module (`driver=lr2021`) and Rust crates expose the LR2021 as a normal SDR on Linux and macOS, receiving from 85 MHz to 2.74 GHz and supporting 16-bit I/Q from 125 to 500 kSPS, 8-bit I/Q from the chip's auxiliary sources up to 800 kSPS, manual gain or chip AGC, sample timestamps, and half-duplex transmit bursts through `writeStream` via the `0x0293` path. You can connect over USB serial or Wi-Fi through the ESP32-P4 bridge firmware, wire it straight to a Linux host's SPI and GPIO lines, or test against the built-in simulator without hardware.
 
 Join your Wi-Fi network once from the board's console:
 
@@ -217,11 +221,13 @@ Over the board's RJ45 port in LakeShark, the **576 kSPS** 8-bit raw route (sourc
 
 ### Receive range
 
-Retuning against the board's own clock harmonics showed the receive chain alive from **100 MHz to 2740 MHz**, well outside the datasheet bands. To double-check with a known source, I put the board in a shielded enclosure and injected a receive-only test tone 30 kHz above each target frequency from a HackRF One:
+The library receives from **85 MHz to 2740 MHz**. From 100 MHz up it uses the chip's own tuning command, and [below 100 MHz](research/below-100mhz/README.md) it writes the synthesizer word itself and checks the lock bit.
+
+Retuning against the board's own clock harmonics showed the receive chain alive from 100 MHz to 2740 MHz, well outside the datasheet bands. To double-check with a known source, I put the board in a shielded enclosure and injected a receive-only test tone 30 kHz above each target frequency from a HackRF One:
 
 | Frequency | Datasheet | Tone over the quiet capture |
 | --- | --- | --- |
-| 98 MHz | below the LF band | none |
+| 98 MHz | below the LF band | none, the chip's tuning command refuses it and the synthesizer stays where it was |
 | 100 MHz | below the LF band | 14.5 and 16.3 dB in two runs (flags `IMG_CAL`, samples still carry the tone) |
 | 103 MHz | below the LF band | 11.5 dB (`IMG_CAL` flagged) |
 | 106 MHz | below the LF band | 15.7 dB |

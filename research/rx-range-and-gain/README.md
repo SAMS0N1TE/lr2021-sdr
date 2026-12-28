@@ -15,8 +15,8 @@ is a calibrated sensitivity figure.
 
 | Question | Result |
 | --- | --- |
-| Tuning range that receives | **100 MHz to 2740 MHz**, continuous |
-| Below 100 MHz | Image calibration fails (`IMG_CAL`), no signal reaches the samples |
+| Tuning range that receives | **100 MHz to 2740 MHz**, continuous, with the chip's own tuning command |
+| Below 100 MHz | `SetRfFrequency` refuses it. With the frequency word written by hand the chip receives from about 84 MHz, see [Below 100 MHz](../below-100mhz/README.md) |
 | Above about 2750 MHz | The synthesizer reports `PLL_LOCK`; nothing streams |
 | LF input above 960 MHz | Works up to at least 1480 MHz; 10 to 25 dB stronger than the HF input from 960 to 1440 MHz |
 | Highest clean I/Q rate | **250 ksample/s** (LoRa BW 62.5 kHz), no loss in 40 ms captures |
@@ -49,7 +49,7 @@ input the frequency selects (LF below 1.5 GHz, HF above). The one gap was
 
 | Frequency | Result |
 | --- | --- |
-| 84 to 96 MHz | `IMG_CAL` error, flat noise, nothing tracks |
+| 84 to 96 MHz | `IMG_CAL` error, flat noise, nothing tracks (the command was refused, so the synthesizer had not moved) |
 | 100 MHz | Tracks, with `IMG_CAL` still flagged |
 | 104 to 116 MHz | Tracks, no errors |
 | 2740 MHz | Tracks |
@@ -89,7 +89,7 @@ carrier leak sits 200 kHz below F, outside the capture.
 | 2740 MHz | HF | 433 MHz | 0 | 42 dB |
 | 2760 MHz | HF | 433 MHz | 0 | `PLL_LOCK`, no samples |
 
-The low edge is between 98 and 100 MHz: the same tone that stands 14 to 16 dB
+With the chip's own tuning command the low edge is 100 MHz: the same tone that stands 14 to 16 dB
 clear at 100 MHz is gone at 98. At TX gain 0 the low-band tones were too weak
 to show at 103 and 106 MHz, and 1300 MHz still showed 8.7 dB. Every tone that
 showed landed within 400 Hz of the expected offset and was absent from the

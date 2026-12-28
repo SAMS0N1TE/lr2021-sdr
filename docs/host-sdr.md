@@ -312,7 +312,7 @@ millisecond.
 | Samples per burst | up to 32767 including the `repeats` stream argument (the ROM keeps a 16-bit byte count) | 32767 at 915 MHz, 125000/s |
 | Burst length | up to the 512 s SetTx timeout | 0.82 s (31648 samples at 38400/s) |
 | Rates | 1 to 1000000 samples/s | 4800, 9600, 19200, 38400, 76800, 125000, 250000, 500000, 1000000 (16000 samples at 915 MHz, received for 64, 32 and 16 ms by an RTL-SDR) |
-| Frequency | 100 to 2740 MHz, LF or HF PA (`AUTO` antenna: HF from 1.5 GHz) | 433.92 and 915 MHz, LF PA |
+| Frequency | 104 to 2740 MHz, LF or HF PA (`AUTO` antenna: HF from 1.5 GHz) | 433.92 and 915 MHz, LF PA |
 | Power (`PA` gain) | LF -9.5 to +22 dBm, HF -19.5 to +12 dBm (datasheet SetTxParams ranges) | -9 dBm |
 | Sample magnitude | int8 | amplitude follows the input up to radius 56; saturation from about radius 64 |
 | Repeats | 1..255 | 1..16 |
